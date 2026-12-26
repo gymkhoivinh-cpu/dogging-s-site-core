@@ -1,0 +1,2476 @@
+<!doctype html>
+<html lang="vi" data-glass="on" data-nosel="on">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Máy đo Decibel</title>
+<style>
+  :root{--font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--fs:1;--bgd:#0f172a;--cardd:#1e293b;--bgl:#eef2f7;--cardl:#ffffff;--c1:#22c55e;--c2:#3b82f6;--c3:#8b5cf6;--bg:var(--bgd);--card:var(--cardd);--text:#f1f5f9;--muted:#94a3b8;--accent:var(--c1);--line:#334155;
+        --well:#0f172a;--well2:#0f172a55;--border:#475569;--err:#fca5a5;color-scheme:dark}
+  :root[data-theme=light]{--bg:var(--bgl);--card:var(--cardl);--text:#0f172a;--muted:#64748b;--line:#cbd5e1;
+        --well:#e2e8f0;--well2:#f1f5f9;--border:#94a3b8;--err:#dc2626;color-scheme:light}
+  @media (prefers-color-scheme: light){
+    :root:not([data-theme]){--bg:var(--bgl);--card:var(--cardl);--text:#0f172a;--muted:#64748b;--line:#cbd5e1;
+        --well:#e2e8f0;--well2:#f1f5f9;--border:#94a3b8;--err:#dc2626;color-scheme:light}
+  }
+  :root[data-color=ocean]{--c1:#06b6d4;--c2:#0ea5e9;--c3:#6366f1;--bgd:#0a1c28;--cardd:#11303f;--bgl:#e6f4fa;--cardl:#ffffff}
+  :root[data-color=forest]{--c1:#22c55e;--c2:#16a34a;--c3:#84cc16;--bgd:#0b1d12;--cardd:#143020;--bgl:#e9f6ec;--cardl:#ffffff}
+  :root[data-color=sunset]{--c1:#f97316;--c2:#ef4444;--c3:#f59e0b;--bgd:#241310;--cardd:#391f18;--bgl:#fdeee4;--cardl:#fffaf6}
+  :root[data-color=grape]{--c1:#a855f7;--c2:#8b5cf6;--c3:#ec4899;--bgd:#181030;--cardd:#281c46;--bgl:#f1e9fb;--cardl:#ffffff}
+  :root[data-color=candy]{--c1:#ec4899;--c2:#f43f5e;--c3:#a855f7;--bgd:#2a0f20;--cardd:#401a30;--bgl:#fdeaf2;--cardl:#fffafc}
+  :root[data-color=mono]{--c1:#94a3b8;--c2:#64748b;--c3:#475569}
+  input[type=range],input[type=checkbox]{accent-color:var(--c2)}
+  /* ===== Animation ===== */
+  @keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  @keyframes popIn{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
+  @keyframes slideIn{from{transform:translateX(100%)}to{transform:none}}
+  @keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.22)}100%{transform:scale(1)}}
+  @keyframes hotPulse{0%,100%{text-shadow:0 0 0 transparent}50%{text-shadow:0 0 26px currentColor}}
+  @keyframes wob{0%,100%{transform:translateX(-50%) rotate(0)}25%{transform:translateX(-50%) rotate(-16deg)}75%{transform:translateX(-50%) rotate(16deg)}}
+  @keyframes msgIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  h1{animation:fadeUp .5s ease both}
+  .side>.card,.side>.tabs,section>.card,#pane1>.card,#pane2>.card,#pane3>.card{animation:fadeUp .5s cubic-bezier(.2,.7,.2,1) both}
+  section>.card:nth-child(2),#pane2>.card:nth-child(2){animation-delay:.06s}
+  section>.card:nth-child(3){animation-delay:.12s}
+  section>.card:nth-child(4){animation-delay:.18s}
+  section>.card:nth-child(5){animation-delay:.24s}
+  section>.card:nth-child(n+6){animation-delay:.3s}
+  .side>.tabs{animation-delay:.05s}
+  button{transition:transform .12s ease,filter .15s ease,background-color .25s ease,opacity .2s}
+  button:hover:not(:disabled){filter:brightness(1.1)}
+  button:active:not(:disabled){transform:scale(.96)}
+  .tabs button{transition:background-color .3s ease,color .3s ease,transform .12s ease}
+  .sw{transition:transform .15s ease,border-color .2s}
+  .sw:hover{transform:scale(1.15)}
+  #arc1,#arc2{transition:stroke-dasharray .12s linear}
+  .prog i,.bar i{transition:width .15s linear}
+  .value b,#pv{transition:color .3s ease}
+  .hot{animation:hotPulse .8s ease-in-out infinite}
+  .pop{animation:bump .4s ease}
+  .msgin{animation:msgIn .3s ease}
+  .pointer.spin{transform-origin:50% 0;animation:wob .16s linear infinite}
+  .shint{animation:fadeUp .25s ease both}
+  #setup[open]{animation:slideIn .3s cubic-bezier(.2,.8,.2,1)}
+  dialog[open]:not(#setup){animation:popIn .22s ease}
+  dialog[open]::backdrop{animation:fadeIn .25s ease}
+  :root[data-anim=off] *,:root[data-anim=off] *::before,:root[data-anim=off] *::after{animation:none !important;transition:none !important}
+  .trk{stroke:var(--line)} .ax{fill:var(--muted)}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);display:flex;justify-content:center;padding:16px}
+  button,input,select{font-family:inherit}
+  .app{width:100%;max-width:none}
+  /* Toàn màn hình: các thẻ tự xếp thành nhiều cột theo bề rộng */
+  .layout{display:grid;grid-template-columns:1fr;gap:12px;align-items:start}
+  .side>.card,.side>.tabs{margin-bottom:12px}
+  .main{min-width:0}
+  @media (min-width:900px){
+    .layout{grid-template-columns:minmax(380px,42%) 1fr}
+    .side{position:sticky;top:8px;max-height:calc(100vh - 16px);overflow:auto}
+  }
+  section{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;align-items:start}
+  .btable{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+  .bcell{background:var(--well2);border-radius:12px;padding:12px 8px}
+  .bcell small{display:block;font-size:calc(14px * var(--fs));font-weight:700;letter-spacing:.08em;color:var(--text)}
+  .bcell em{display:block;font-style:normal;font-size:calc(11px * var(--fs));color:var(--muted);margin-bottom:6px}
+  .bcell strong{display:block;font-size:calc(clamp(22px,3.2vw,36px) * var(--fs));font-variant-numeric:tabular-nums;margin-bottom:8px}
+  section>.card{margin-bottom:0}
+  section>.wide{grid-column:1/-1}
+  #fps{position:fixed;top:10px;right:64px;z-index:20;padding:7px 10px;font-size:calc(13px * var(--fs));font-weight:700;font-variant-numeric:tabular-nums;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:10px;opacity:.85;pointer-events:none;white-space:nowrap}
+  #fs{position:fixed;top:10px;right:10px;z-index:20;width:auto;padding:6px 12px;font-size:calc(18px * var(--fs));background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:10px;opacity:.85}
+  h1{font-size:calc(20px * var(--fs));text-align:center;margin:8px 0 12px}
+  .card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:12px}
+  .tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;background:var(--card);padding:6px;border-radius:14px;margin-bottom:12px}
+  .tabs button{background:transparent;color:var(--muted);padding:10px 4px;font-size:calc(13px * var(--fs))}
+  .tabs button.on{background:var(--c2);color:#fff}
+  .gauge-wrap{position:relative;width:100%;max-width:560px;margin:0 auto}
+  svg{width:100%;display:block}
+  .value{position:absolute;left:0;right:0;top:48%;text-align:center}
+  .value b{font-size:calc(clamp(56px,7vw,92px) * var(--fs));line-height:1;font-variant-numeric:tabular-nums}
+  .value span{display:block;color:var(--muted);font-size:calc(14px * var(--fs));margin-top:2px}
+  .label{text-align:center;font-size:calc(17px * var(--fs));font-weight:600;margin-top:6px;min-height:24px}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+  .stats.two{grid-template-columns:1fr 1fr}
+  .stats div{background:var(--well2);border-radius:12px;padding:10px 4px}
+  .stats small{display:block;color:var(--muted);font-size:calc(12px * var(--fs))}
+  .stats strong{font-size:calc(22px * var(--fs));font-variant-numeric:tabular-nums}
+  canvas{display:block}
+  #chart{width:100%;height:clamp(110px,22vh,260px)}
+  button{width:100%;padding:14px;font-size:calc(16px * var(--fs));font-weight:600;border:0;border-radius:12px;background:var(--accent);color:#052e16;cursor:pointer}
+  button:disabled{opacity:.5;cursor:default}
+  button.stop{background:#ef4444;color:#fff}
+  button.blue{background:var(--c2);color:#fff}
+  button.ghost{background:transparent;color:var(--muted);border:1px solid var(--border);margin-top:8px;font-weight:500;padding:10px}
+  label{display:flex;justify-content:space-between;font-size:calc(13px * var(--fs));color:var(--muted);margin-bottom:6px}
+  input[type=range]{width:100%}
+  .note{font-size:calc(12px * var(--fs));color:var(--muted);line-height:1.5}
+  .err{color:var(--err);text-align:center;font-size:calc(14px * var(--fs));min-height:18px;margin-top:8px}
+  .h{font-weight:600;margin-bottom:10px}
+  .band{display:grid;grid-template-columns:56px 1fr 40px;gap:8px;align-items:center;margin-bottom:10px;font-size:calc(13px * var(--fs))}
+  .band small{color:var(--muted);display:block;font-size:calc(11px * var(--fs))}
+  .bar{height:14px;background:var(--well);border-radius:8px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;border-radius:8px}
+  .band b{text-align:right;font-variant-numeric:tabular-nums}
+  .hide{display:none}
+  .step{padding:12px 0}
+  .step+.step{border-top:1px solid var(--line)}
+  .srow{display:flex;align-items:center;gap:10px}
+  .sn{font-weight:800;color:var(--c2);font-variant-numeric:tabular-nums;font-size:calc(18px * var(--fs))}
+  .st{flex:1;font-weight:600}
+  .chip{color:var(--accent);font-weight:700;min-width:1.2em;text-align:center}
+  .ib{width:26px !important;height:26px;padding:0 !important;background:transparent !important;border:1.5px solid var(--muted) !important;color:var(--muted) !important;border-radius:50% !important;font:italic 700 calc(15px * var(--fs))/1 Georgia,serif !important;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .swatches{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+  .sw{width:38px !important;height:38px;padding:0 !important;border-radius:50% !important;border:3px solid transparent !important;position:relative}
+  .sw.on{border-color:var(--text) !important}
+  .sw.cust{background:conic-gradient(#ef4444,#f59e0b,#22c55e,#06b6d4,#8b5cf6,#ec4899,#ef4444) !important}
+  .shint{font-size:calc(13px * var(--fs));color:var(--muted);background:var(--well2);border-radius:10px;padding:8px 10px;margin:8px 0 0;line-height:1.5}
+  .sbody{margin-top:10px}
+  .grow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+  .grow:first-child{border-top:0}
+  .gname{font-weight:600}
+  .gcost{color:var(--muted);font-size:calc(12px * var(--fs))}
+  .gbtn{width:auto !important;padding:8px 16px !important;font-size:calc(14px * var(--fs)) !important;grid-row:1/3;grid-column:2}
+  .ghist{font-size:calc(13px * var(--fs));color:var(--muted);line-height:1.7}
+  @media (min-width:700px){
+    .gcard{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);align-items:center;gap:4px 16px}
+    .gcard .gauge-wrap{display:contents}
+    .gcard .value{position:static;grid-column:2;grid-row:1;text-align:right;align-self:end}
+    .gcard svg{grid-column:1;grid-row:1/3}
+    .gcard .value b{font-size:calc(clamp(44px,5.6vw,80px) * var(--fs))}
+    .gcard .label{grid-column:2;grid-row:2;text-align:right;align-self:start;margin-top:0}
+  }
+  .sub{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+  .sub:first-child{margin-top:0;padding-top:0;border-top:0}
+  .sn2{font-size:calc(15px * var(--fs));color:var(--c3)}
+  textarea.inp{min-height:110px;resize:vertical;font-family:inherit}
+  input[type=color]{width:100%;height:38px;padding:2px;border-radius:10px;border:1px solid var(--border);background:var(--well)}
+  .pwsvg{width:100%;max-width:260px;display:block;margin:0 auto}
+  dialog{background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:16px;width:min(680px,94vw);padding:0}
+  dialog::backdrop{background:#000a}
+  #setup{position:fixed;inset:0 0 0 auto;margin:0;height:100vh;max-height:100vh;width:min(480px,100vw);border-radius:16px 0 0 16px;z-index:30;overflow:hidden;box-shadow:-8px 0 30px #0007}
+  #setup[open]{display:flex;flex-direction:column}
+  #setup .gbody{max-height:none;flex:1;overflow:auto}
+  .gbody{padding:16px;max-height:72vh;overflow:auto;line-height:1.6;font-size:calc(14px * var(--fs))}
+  .gbody h3{margin:14px 0 4px;font-size:calc(15px * var(--fs))}
+  .gbody h3:first-child{margin-top:0}
+  .gbody ul{margin:4px 0;padding-left:20px}
+  .ghead{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);font-weight:700}
+  .ghead button{width:auto;padding:6px 12px;font-size:calc(14px * var(--fs))}
+  .inp{width:100%;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--well);color:var(--text);font-size:calc(15px * var(--fs));min-width:0}
+  .row{display:grid;grid-template-columns:1fr auto;gap:6px;margin-bottom:8px}
+  .row button{width:auto;padding:10px 14px;font-size:calc(15px * var(--fs))}
+  .chk{justify-content:flex-start !important;gap:8px;color:var(--text) !important;margin:6px 0 0 !important;align-items:center}
+  .simname{font-size:calc(13px * var(--fs));color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:8px}
+  .wheel-wrap{position:relative;width:260px;height:260px;margin:4px auto 12px}
+  .wheel-wrap canvas{width:260px;height:260px}
+  .pointer{position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-top:22px solid var(--text);filter:drop-shadow(0 2px 2px #0008)}
+  .prog{height:18px;background:var(--well);border-radius:10px;position:relative;overflow:hidden;margin:10px 0}
+  .prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#22c55e,#eab308,#ef4444)}
+  .prog u{position:absolute;top:0;bottom:0;width:3px;background:var(--text);left:0}
+
+  /* ===== Liquid Glass + sắp xếp kéo thả ===== */
+  #maintabs{position:relative}
+  #maintabs button{position:relative;z-index:1}
+  #maintabs .ind{display:none}
+  .layout-note{display:none}
+  :root[data-glass=on]{--gb:18px;--gl-bg1:rgba(255,255,255,.17);--gl-bg2:rgba(255,255,255,.05);--gl-bd:rgba(255,255,255,.26);--gl-hi:rgba(255,255,255,.55);--gl-hi2:rgba(255,255,255,.22);--gl-sh:rgba(0,0,0,.35);
+    --well:rgba(255,255,255,.11);--well2:rgba(255,255,255,.08);--border:rgba(255,255,255,.3);--line:rgba(255,255,255,.22);--muted:#b8c4d6;--blob:62%}
+  :root[data-glass=on][data-theme=light]{--gl-bg1:rgba(255,255,255,.66);--gl-bg2:rgba(255,255,255,.34);--gl-bd:rgba(255,255,255,.85);--gl-hi:rgba(255,255,255,.98);--gl-hi2:rgba(255,255,255,.55);--gl-sh:rgba(40,60,120,.2);
+    --well:rgba(255,255,255,.55);--well2:rgba(255,255,255,.42);--border:rgba(15,23,42,.22);--line:rgba(15,23,42,.16);--muted:#475569;--blob:42%}
+  @media (prefers-color-scheme: light){
+    :root[data-glass=on]:not([data-theme]){--gl-bg1:rgba(255,255,255,.66);--gl-bg2:rgba(255,255,255,.34);--gl-bd:rgba(255,255,255,.85);--gl-hi:rgba(255,255,255,.98);--gl-hi2:rgba(255,255,255,.55);--gl-sh:rgba(40,60,120,.2);
+      --well:rgba(255,255,255,.55);--well2:rgba(255,255,255,.42);--border:rgba(15,23,42,.22);--line:rgba(15,23,42,.16);--muted:#475569;--blob:42%}
+  }
+  @keyframes drift{from{transform:translate3d(-3%,-2%,0) scale(1)}to{transform:translate3d(3%,3%,0) scale(1.12)}}
+  :root[data-glass=on] body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;will-change:transform;animation:drift 26s ease-in-out infinite alternate;
+    background:radial-gradient(38vmax 38vmax at 14% 12%,color-mix(in srgb,var(--c2) var(--blob),transparent),transparent 70%),
+               radial-gradient(34vmax 34vmax at 86% 18%,color-mix(in srgb,var(--c3) var(--blob),transparent),transparent 70%),
+               radial-gradient(42vmax 42vmax at 62% 92%,color-mix(in srgb,var(--c1) var(--blob),transparent),transparent 70%)}
+  :root[data-glass=on] :is(.card,.tabs,#arrbar,#fs,#fps){
+    background:radial-gradient(260px circle at var(--mx,18%) var(--my,0%),var(--gl-hi2),transparent 65%),linear-gradient(135deg,var(--gl-bg1),var(--gl-bg2));
+    -webkit-backdrop-filter:blur(var(--gb)) saturate(1.8);backdrop-filter:blur(var(--gb)) saturate(1.8);
+    border:1px solid var(--gl-bd);
+    box-shadow:inset 0 1px 0 var(--gl-hi),inset 0 -1px 0 rgba(255,255,255,.1),inset 0 0 22px rgba(255,255,255,.07),0 10px 30px var(--gl-sh)}
+  :root[data-glass=on] .card .tabs{background:var(--well2);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 1px 0 var(--gl-hi);border-color:var(--gl-bd)}
+  :root[data-glass=on] dialog{background:linear-gradient(135deg,rgba(30,41,59,.6),rgba(30,41,59,.4));-webkit-backdrop-filter:blur(calc(var(--gb) * 1.5)) saturate(1.8);backdrop-filter:blur(calc(var(--gb) * 1.5)) saturate(1.8);border:1px solid var(--gl-bd);box-shadow:inset 0 1px 0 var(--gl-hi),0 20px 60px #0007}
+  :root[data-glass=on][data-theme=light] dialog{background:linear-gradient(135deg,rgba(255,255,255,.78),rgba(255,255,255,.55))}
+  @media (prefers-color-scheme: light){:root[data-glass=on]:not([data-theme]) dialog{background:linear-gradient(135deg,rgba(255,255,255,.78),rgba(255,255,255,.55))}}
+  :root[data-glass=on] dialog .card{-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 1px 0 var(--gl-hi)}
+  :root[data-glass=on] dialog::backdrop{background:#0006;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+  :root[data-glass=on] #fs{border-radius:14px}
+  :root[data-glass=on] button:not(.ghost):not(#fs){background-image:linear-gradient(rgba(255,255,255,.38),rgba(255,255,255,0) 56%);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 -1px 0 rgba(0,0,0,.08),0 4px 14px rgba(0,0,0,.18)}
+  :root[data-glass=on] button.ghost{background:var(--well2);border-color:var(--gl-bd);box-shadow:inset 0 1px 0 var(--gl-hi)}
+  :root[data-glass=on] button{transition:transform .4s cubic-bezier(.34,1.56,.64,1),filter .15s ease,background-color .25s ease,opacity .2s}
+  :root[data-glass=on] button:active{transform:scale(.93)}
+  :root[data-glass=on] #maintabs button,:root[data-glass=on] #maintabs button.on{background:transparent;box-shadow:none;background-image:none}
+  :root[data-glass=on] #maintabs button.on{color:var(--text)}
+  :root[data-glass=on] #maintabs .ind{display:block;position:absolute;top:6px;bottom:6px;left:0;width:0;border-radius:11px;pointer-events:none;
+    background:linear-gradient(rgba(255,255,255,.34),rgba(255,255,255,.08)),color-mix(in srgb,var(--c2) 55%,transparent);
+    -webkit-backdrop-filter:blur(6px) brightness(1.15);backdrop-filter:blur(6px) brightness(1.15);
+    box-shadow:inset 0 1px 1px rgba(255,255,255,.85),inset 0 -1px 2px rgba(255,255,255,.25),0 4px 14px rgba(0,0,0,.22)}
+  :root[data-glass=on] #maintabs .ind.rdy{transition:transform .5s cubic-bezier(.34,1.45,.64,1),width .5s cubic-bezier(.34,1.45,.64,1)}
+  :root.arranged .card,:root.arranged .tabs{animation:none}
+  @keyframes jig{0%{transform:rotate(-.35deg)}50%{transform:rotate(.35deg)}100%{transform:rotate(-.35deg)}}
+  @keyframes jigt{0%{transform:rotate(-1.2deg)}50%{transform:rotate(1.2deg)}100%{transform:rotate(-1.2deg)}}
+  body.arr [data-lk]{touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;outline:2px dashed color-mix(in srgb,var(--c2) 70%,transparent);outline-offset:2px}
+  body.arr .card *{pointer-events:none}
+  body.arr .card:not(.dragging){animation:jig .34s ease-in-out infinite}
+  body.arr #maintabs button:not(.dragging){animation:jigt .3s ease-in-out infinite}
+  body.arr .card:nth-child(2n):not(.dragging){animation-delay:-.12s}
+  body.arr [data-lk].dragging{opacity:.28;animation:none !important}
+  .ghost-drag{position:fixed;margin:0 !important;z-index:80;pointer-events:none;overflow:hidden;animation:none !important;transform:scale(1.04) rotate(1.2deg);box-shadow:0 24px 60px rgba(0,0,0,.45) !important;transition:none !important}
+  .ghost-drag.tg{display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--c2) 60%,transparent);color:#fff;border-radius:12px;font-size:calc(13px * var(--fs));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+  body.arr :is(#pane1,#pane2,#pane3){min-height:64px;border-radius:16px;outline:2px dashed color-mix(in srgb,var(--c2) 45%,transparent);outline-offset:2px}
+  #arrbar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:70;display:flex;gap:8px;align-items:center;padding:8px 10px 8px 16px;border-radius:999px;background:var(--card);border:1px solid var(--border);box-shadow:0 8px 30px #0006;font-size:calc(14px * var(--fs));white-space:nowrap;max-width:96vw}
+  #arrbar.hide{display:none}
+  #arrbar button{width:auto;padding:8px 16px;margin:0;border-radius:999px;font-size:calc(14px * var(--fs))}
+
+  /* ===== Reset từng mục, ảnh nền, hướng dẫn có ảnh ===== */
+  button.rst{position:absolute;top:10px;right:12px;width:auto;margin:0;padding:3px 10px;font-size:calc(13px * var(--fs));font-weight:600;border-radius:999px;background:var(--well2);color:var(--muted);border:1px solid var(--border);z-index:2;cursor:pointer}
+  .card:has(>.rst){position:relative}
+  .card>.rst~.h,.card>.rst~label:first-of-type{padding-right:52px}
+  button.rst.rs{position:static;margin:0 0 0 6px;padding:2px 9px;flex:none}
+  #bgimg{display:none;position:fixed;inset:-40px;z-index:-2;background-size:cover;background-position:center;pointer-events:none}
+  #bgimg::after{content:"";position:absolute;inset:0;background:color-mix(in srgb,var(--bg) var(--dimp,35%),transparent)}
+  :root[data-bg=on] #bgimg{display:block}
+  :root[data-bg=on][data-glass=on] body::before{display:none}
+  :root[data-bg=on]:not([data-glass=on]) .card,:root[data-bg=on]:not([data-glass=on]) .tabs{background:color-mix(in srgb,var(--card) 82%,transparent)}
+  button.bgb{height:50px;padding:0 4px;border:2px solid var(--border);background-color:var(--well2);background-size:cover;background-position:center;font-size:calc(12px * var(--fs));color:var(--text);border-radius:12px;font-weight:600;text-shadow:0 1px 3px #000a}
+  button.bgb[data-bg=none]{text-shadow:none}
+  button.bgb.on{border-color:var(--c2);box-shadow:0 0 0 2px var(--c2)}
+  :root[data-glass=on] button.bgb{background-image:none}
+  .gimg{display:block;width:100%;max-width:380px;background:var(--well2);border:1px solid var(--line);border-radius:12px;color:var(--text)}
+  .gfig{margin:6px 0 10px}
+  #rstdlg .chk{margin:6px 0 !important}
+  :root[data-nosel=on] body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+  :root[data-nosel=on] :is(input,textarea,select,.inp,#guidebody,#guidebody *){-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+  :root[data-nosel=on] :is(img,svg,canvas){-webkit-user-drag:none;user-drag:none}
+  :root[data-fpscap] :is(#arc1,#arc2,.prog i,.bar i,#tmbar,#pvbar,#pvnb){transition:none !important}
+  #hud{position:fixed;left:12px;bottom:12px;z-index:45;padding:8px 12px;border-radius:14px;font-size:calc(12.5px * var(--fs));line-height:1.5;pointer-events:none;opacity:var(--hudop,.75);background:rgba(15,23,42,.72);color:#fff;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.25);font-variant-numeric:tabular-nums;max-width:calc(100vw - 24px);box-shadow:0 6px 20px rgba(0,0,0,.3)}
+  #hud.hide{display:none}
+  #hud b{font-weight:700}
+</style>
+</head>
+<body>
+<div id="bgimg"></div>
+<div class="app">
+  <div id="fps" title="Số khung hình mỗi giây (fps)">-- fps</div>
+  <button id="fs" title="Toàn màn hình" class="hide">⛶</button>
+  <h1>🎙️ Máy đo Decibel</h1>
+
+  <div class="layout">
+  <aside class="side">
+  <div class="card">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <button id="btn">🎙️ Bật micro</button>
+      <button id="simbtn" class="blue">🎧 Giả lập âm thanh</button>
+    </div>
+    <div class="err" id="err"></div>
+    <div class="note" id="srcnow" style="text-align:center;margin-top:6px">Nguồn: chưa bật</div>
+
+    <div id="simpanel" class="hide" style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px">
+      <div class="h">🎧 Giả lập âm thanh</div>
+      <div class="row">
+        <input class="inp" id="simurl" type="url" placeholder="Dán URL nhạc (mp3, wav, ogg...)" autocomplete="off">
+        <button class="blue" id="simgo">Tải</button>
+      </div>
+      <button class="ghost" id="simpick" style="margin:0 0 8px">📁 Chọn file nhạc từ máy</button>
+      <input type="file" id="simfile" accept="audio/*,video/*" class="hide">
+      <div class="err" id="simerr" style="margin:0 0 4px"></div>
+      <p class="note" style="margin:0">Khi chọn xong, micro sẽ tự tắt và máy đo sẽ tính dB của nhạc đang phát. URL phải cho phép CORS, nếu không hãy tải file về rồi chọn file.</p>
+
+      <div id="tonebox" style="margin-top:14px;border-top:1px dashed var(--line);padding-top:12px">
+        <div class="h" style="font-size:calc(15px * var(--fs))">🎛️ Âm tự tạo (chỉnh dB và Hz)</div>
+        <label><span>Tần số (Hz)</span><span><input type="number" id="tonehzn" class="inp" min="20" max="20000" step="1" value="440" inputmode="numeric" style="width:104px;display:inline-block;padding:4px 8px"></span></label>
+        <input type="range" id="tonehz" min="0" max="1000" step="1" value="447">
+        <label style="margin-top:10px"><span>Mức dB đo thường</span><span id="tonedbv">60.0 dB</span></label>
+        <input type="range" id="tonedb" min="0" max="100" step="0.5" value="60">
+        <p class="note" id="tonemax" style="margin:6px 0 0"></p>
+        <label class="chk"><input type="checkbox" id="tonespk"> Phát ra loa (âm nhỏ, an toàn cho tai)</label>
+        <button class="blue" id="tonego" style="margin-top:8px">▶ Phát âm tự tạo</button>
+      </div>
+
+      <div id="simctl" class="hide" style="margin-top:12px">
+        <div class="simname" id="simname"></div>
+        <div style="display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center">
+          <button class="blue" id="simplay" style="padding:10px 14px">▶ Phát</button>
+          <input type="range" id="simseek" min="0" max="1000" value="0">
+          <span class="note" id="simtime" style="white-space:nowrap">0:00 / 0:00</span>
+        </div>
+        <label style="margin-top:12px"><span>Âm lượng giả lập</span><span id="simvv">100%</span></label>
+        <input type="range" id="simvol" min="0" max="200" step="1" value="100">
+        <label class="chk"><input type="checkbox" id="simloop"> Lặp lại</label>
+        <label class="chk"><input type="checkbox" id="simspk" checked> Phát ra loa</label>
+        <p class="note" style="margin:8px 0 10px">Âm lượng giả lập nhân trực tiếp vào tín hiệu nên làm thay đổi mức dB đo được (100% = nguyên bản, 200% ≈ +6 dB).</p>
+        <button class="ghost" id="simstop" style="margin:0">⏹ Dừng giả lập</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs" id="maintabs"><i class="ind"></i>
+    <button id="t1" class="on">📏 Đo thường</button>
+    <button id="t2">🗣️ Luyện đọc to</button>
+    <button id="t3">⚙️ Hiệu chỉnh</button>
+  </div>
+  <div id="pane1">
+    <div class="card wide gcard">
+      <div class="gauge-wrap">
+        <svg viewBox="0 0 200 120">
+          <defs>
+            <linearGradient id="g1" x1="0" x2="1">
+              <stop offset="0" stop-color="#22c55e"/><stop offset=".5" stop-color="#eab308"/><stop offset="1" stop-color="#ef4444"/>
+            </linearGradient>
+          </defs>
+          <path d="M20 110 A80 80 0 0 1 180 110" fill="none" class="trk" fill="none" stroke-width="14" stroke-linecap="round"/>
+          <path id="arc1" d="M20 110 A80 80 0 0 1 180 110" fill="none" stroke="url(#g1)" stroke-width="14" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100"/>
+          <text x="14" y="104" class="ax" font-size="8" text-anchor="end">0</text>
+          <text x="186" y="104" class="ax" font-size="8">150</text>
+        </svg>
+        <div class="value"><b id="db1">--</b><span>dB</span></div>
+      </div>
+      <div class="label" id="lvl1">Hãy bật micro hoặc giả lập âm thanh trước!</div>
+    </div>
+
+  </div>
+  <div id="pane2" class="hide">
+    <div class="card wide gcard">
+      <div class="gauge-wrap">
+        <svg viewBox="0 0 200 120">
+          <defs>
+            <linearGradient id="g2" x1="0" x2="1">
+              <stop offset="0" stop-color="#22c55e"/><stop offset=".5" stop-color="#eab308"/><stop offset="1" stop-color="#ef4444"/>
+            </linearGradient>
+          </defs>
+          <path d="M20 110 A80 80 0 0 1 180 110" fill="none" class="trk" fill="none" stroke-width="14" stroke-linecap="round"/>
+          <path id="arc2" d="M20 110 A80 80 0 0 1 180 110" fill="none" stroke="url(#g2)" stroke-width="14" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100"/>
+          <text x="14" y="104" class="ax" font-size="8" text-anchor="end">0</text>
+          <text x="186" y="104" class="ax" font-size="8">100</text>
+        </svg>
+        <div class="value"><b id="db2">--</b><span>dB</span></div>
+      </div>
+      <div class="label" id="lvl2">Hãy bật micro hoặc giả lập âm thanh trước!</div>
+    </div>
+
+    <div class="card">
+      <div class="stats two">
+        <div><small>Đỉnh hiện tại</small><strong id="peak">--</strong></div>
+        <div><small>Kỷ lục</small><strong id="best">--</strong></div>
+      </div>
+      <button class="ghost" id="rpeak">Đặt lại đỉnh</button>
+    </div>
+
+  </div>
+  <div id="pane3" class="hide">
+    <div class="card">
+      <div class="h">👁️ Xem trước tab Luyện đọc to</div>
+      <div style="display:flex;align-items:baseline;justify-content:center;gap:6px">
+        <b id="pv" style="font-size:calc(52px * var(--fs));font-variant-numeric:tabular-nums">--</b><span style="color:var(--muted)">dB</span>
+      </div>
+      <div class="prog" style="margin:6px 0"><i id="pvbar"></i></div>
+      <div class="stats" style="margin-top:8px">
+        <div><small>Đo thường</small><strong id="pvn">--</strong></div>
+        <div><small>Ngưỡng</small><strong id="pvg">--</strong></div>
+        <div><small>Trạng thái</small><strong id="pvs" style="font-size:calc(16px * var(--fs))">--</strong></div>
+      </div>
+      <div class="prog" style="margin:10px 0 0;height:10px"><i id="pvnb"></i><u id="pvgm"></u></div>
+      <p class="note" style="margin:6px 0 0">Thanh dưới: mức đo thường (0–150), vạch trắng là ngưỡng tiếng nói. Bật micro để xem trước.</p>
+    </div>
+
+  </div>
+  </aside>
+  <main class="main">
+
+  <!-- NHÁNH 1 -->
+  <section id="p1">
+    <div class="card wide">
+      <div class="btable">
+        <div class="bcell"><small>LOW</small><em>Bass 20–250 Hz</em><strong id="bv">--</strong><div class="bar"><i id="bb" style="background:#a855f7"></i></div></div>
+        <div class="bcell"><small>MID</small><em>250 Hz–4 kHz</em><strong id="mv">--</strong><div class="bar"><i id="bm" style="background:#3b82f6"></i></div></div>
+        <div class="bcell"><small>HIGH</small><em>Treble 4–16 kHz</em><strong id="tv">--</strong><div class="bar"><i id="bt" style="background:#f59e0b"></i></div></div>
+      </div>
+    </div>
+
+    <div class="card stats wide">
+      <div><small>Thấp nhất</small><strong id="min">--</strong></div>
+      <div><small>Trung bình</small><strong id="avg">--</strong></div>
+      <div><small>Cao nhất</small><strong id="max">--</strong></div>
+    </div>
+
+    <div class="card wide"><canvas id="chart"></canvas></div>
+    <div class="card"><button class="ghost" id="reset" style="margin:0">Đặt lại thống kê</button></div>
+  </section>
+
+  <!-- NHÁNH 2 -->
+  <section id="p2" class="hide">
+    <div class="card wide">
+      <button class="blue" id="setupbtn">⚙️ Thiết lập</button>
+      <p class="note" style="margin:8px 0 0;text-align:center">Các bước 01–07: bật micro, chong chóng, độ nhạy, vòng quay, quà.</p>
+    </div>
+
+    <div class="card">
+      <div class="h">🎐 Chong chóng</div>
+      <svg class="pwsvg" viewBox="0 0 200 230">
+        <line x1="100" y1="95" x2="100" y2="225" stroke="#94a3b8" stroke-width="5" stroke-linecap="round"/>
+        <g transform="translate(100 95)"><g id="pwr"></g><circle r="9" fill="#f8fafc" stroke="#64748b" stroke-width="2"/></g>
+      </svg>
+      <div class="stats two" style="margin-top:8px">
+        <div><small>Âm thanh vào</small><strong id="pwdb">--</strong></div>
+        <div><small>Tốc độ (vòng/giây)</small><strong id="pwsp">0.0</strong></div>
+      </div>
+      <button class="blue" id="pwtestbtn" style="margin-top:10px">🧪 Kiểm tra chong chóng</button>
+      <div class="label" id="pwtest" style="font-size:calc(14px * var(--fs));min-height:20px"></div>
+    </div>
+
+    <div class="card" id="pwcard">
+      <div class="h">🧺 Thu thập chong chóng</div>
+      <div class="stats">
+        <div><small>Đã thu thập</small><strong id="pwt">0</strong></div>
+        <div><small>Lượt quay</small><strong id="pws">0</strong></div>
+        <div><small>Vòng / lượt</small><strong id="pwpv">10</strong></div>
+      </div>
+    </div>
+
+    <div class="card" id="tmcard">
+      <div class="h">⏱️ Thời gian</div>
+      <div class="stats two">
+        <div><small>Còn lại</small><strong id="tmdisp" style="font-size:calc(34px * var(--fs))">10:00</strong></div>
+        <div><small>Đã đặt</small><strong id="tmset">10:00</strong></div>
+      </div>
+      <div style="height:8px;border-radius:99px;background:var(--well2);margin-top:10px;overflow:hidden"><div id="tmbar" style="height:100%;width:0;background:var(--c2);transition:width .25s linear"></div></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+        <button class="blue" id="tmgo" style="margin:0">▶ Bắt đầu</button>
+        <button class="ghost" id="tmreset" style="margin:0">↺ Đặt lại</button>
+      </div>
+      <div class="label" id="tmmsg" style="font-size:calc(15px * var(--fs));min-height:22px"></div>
+    </div>
+
+    <div class="card">
+      <div class="h">🎡 Vòng quay may mắn dB</div>
+      <div class="wheel-wrap"><div class="pointer"></div><canvas id="wheel" width="520" height="520"></canvas></div>
+      <div class="prog" id="progw"><i id="progi"></i><u id="progu"></u></div>
+      <div class="label" id="wmsg">Quay để nhận mục tiêu dB, rồi đọc to vượt mục tiêu!</div>
+      <div class="stats two" style="margin:10px 0">
+        <div><small>Điểm</small><strong id="score">0</strong></div>
+        <div><small>Chuỗi thắng</small><strong id="streak">0</strong></div>
+      </div>
+      <button class="blue" id="spin">🎡 Quay</button>
+      <button class="ghost" id="giveup" disabled>Bỏ qua mục tiêu</button>
+    </div>
+
+    <div class="card">
+      <div class="h">🎁 Đổi quà bằng điểm</div>
+      <div class="stats two">
+        <div><small>Điểm hiện có</small><strong id="pts">0</strong></div>
+        <div><small>Số quà đã đổi</small><strong id="gcount">0</strong></div>
+      </div>
+      <div id="gifts" style="margin-top:8px"></div>
+      <div class="label" id="gmsg" style="font-size:calc(14px * var(--fs));min-height:20px"></div>
+      <div class="h" style="margin:10px 0 4px">🧾 Lịch sử đổi quà</div>
+      <div class="ghist" id="ghist">Chưa đổi quà nào.</div>
+      <button class="ghost" id="ptsreset" style="margin-top:10px">↺ Đặt điểm và lịch sử về 0</button>
+    </div>
+    </section>
+
+  <!-- HIỆU CHỈNH -->
+  <section id="p3" class="hide">
+    <div class="card">
+      <div class="h">📖 Hướng dẫn sử dụng</div>
+      <p class="note" style="margin:0 0 10px">Cách dùng từng tab, giả lập âm thanh, chong chóng, vòng quay và các cài đặt.</p>
+      <button class="blue" id="guidebtn">Mở hướng dẫn sử dụng</button>
+    </div>
+
+    <div class="card">
+      <div class="h">⚖️ So sánh Đo thường và Luyện đọc to</div>
+      <div class="stats">
+        <div><small>Đo thường</small><strong id="cn">--</strong></div>
+        <div><small>Luyện đọc to</small><strong id="cl">--</strong></div>
+        <div><small>Lệch</small><strong id="cd">--</strong></div>
+      </div>
+      <div class="stats" style="margin-top:8px">
+        <div><small>Đỉnh thường</small><strong id="pn">--</strong></div>
+        <div><small>Đỉnh luyện đọc</small><strong id="pl">--</strong></div>
+        <div><small>Lệch đỉnh</small><strong id="pd">--</strong></div>
+      </div>
+      <button class="ghost" id="rpeak2" style="margin-top:10px">Đặt lại đỉnh</button>
+      <p class="note" style="margin:10px 0 0">Lệch = Luyện đọc to − Đo thường (dB). Lệch dương nghĩa là chế độ luyện đọc to đang hiện cao hơn.</p>
+    </div>
+
+    <div class="card">
+      <label><span>Hiệu chỉnh độ lệch (dB)</span><span id="offv">+0.0</span></label>
+      <input type="range" id="off" min="-50" max="50" step="0.1" value="0">
+      <div style="display:grid;grid-template-columns:48px 1fr 48px 64px;gap:6px;margin:10px 0 4px">
+        <button class="ghost" id="om" style="margin:0;padding:8px">−</button>
+        <input type="number" id="offn" min="-50" max="50" step="0.1" value="0" style="width:100%;padding:8px;border-radius:10px;border:1px solid var(--border);background:var(--well);color:var(--text);font-size:calc(16px * var(--fs));text-align:center">
+        <button class="ghost" id="op" style="margin:0;padding:8px">+</button>
+        <button class="ghost" id="o0" style="margin:0;padding:8px;font-size:calc(13px * var(--fs))">Về 0</button>
+      </div>
+      <p class="note">Trình duyệt không đo được áp suất âm thanh thực, nên giá trị chỉ là ước lượng từ micro thiết bị. So với một máy đo chuẩn rồi chỉnh thanh trượt cho khớp. Mức bass/mid/treble tính gần đúng từ phổ tần số.</p>
+    </div>
+
+    <div class="card">
+      <div class="h">🔇 Ngưỡng tiếng nói (tab Luyện đọc to)</div>
+      <label><span>Dưới mức này thì hiện 0 dB</span><span id="ggv">50.0 dB</span></label>
+      <input type="range" id="gate" min="0" max="120" step="0.5" value="50">
+      <p class="note" style="margin:10px 0 0">Ngưỡng tính theo mức đo thường (đã gồm hiệu chỉnh độ lệch). Khi không có tiếng nói, tab Luyện đọc to về 0. Nếu im lặng mà vẫn hiện số thì tăng ngưỡng; nếu nói nhỏ bị về 0 thì giảm ngưỡng.</p>
+    </div>
+
+    <div class="card">
+      <div class="h">⚙️ Độ dễ đạt 100 dB</div>
+      <label><span>Hệ số tăng (LOUD_GAIN)</span><span id="gv">1.25</span></label>
+      <input type="range" id="gain" min="1" max="3" step="0.05" value="1.25">
+      <label style="margin-top:10px"><span>Bắt đầu tăng từ (LOUD_START)</span><span id="sv">40 dB</span></label>
+      <input type="range" id="lstart" min="0" max="80" step="1" value="40">
+      <p class="note" id="lnote" style="margin:10px 0 0"></p>
+    </div>
+
+    <div class="card">
+      <div class="h">🔤 Font chữ</div>
+      <select id="fontsel" class="inp"></select>
+      <label style="margin-top:10px"><span>Hoặc gõ tên font đã cài trên máy</span></label>
+      <input class="inp" id="fontcustom" type="text" placeholder="VD: Segoe UI, Be Vietnam Pro" maxlength="60" autocomplete="off">
+      <button class="ghost" id="fontpick" style="margin-top:10px">📁 Tải font từ file (.ttf .otf .woff .woff2)</button>
+      <input type="file" id="fontfile" accept=".ttf,.otf,.woff,.woff2,font/*" class="hide">
+      <label style="margin-top:12px"><span>Cỡ chữ</span><span id="fsv">100%</span></label>
+      <input type="range" id="fontsize" min="70" max="150" step="5" value="100">
+      <div class="stats" style="grid-template-columns:1fr;margin-top:10px"><div><small>Xem thử</small><strong style="font-size:20px">Máy đo Decibel 91.0 dB — Aa Ăă Ơơ</strong></div></div>
+      <div class="err" id="fonterr" style="margin:8px 0 0"></div>
+      <p class="note" style="margin:6px 0 0">Gõ tên font phải là font đã cài trên thiết bị. Nếu không, hãy tải font từ file (tối đa 10 MB, được lưu trong trình duyệt).</p>
+    </div>
+
+    <div class="card">
+      <div class="h">🎨 Giao diện</div>
+      <div class="tabs" style="grid-template-columns:1fr 1fr 1fr;margin:0">
+        <button id="th-auto">💻 Theo hệ thống</button>
+        <button id="th-light">☀️ Sáng</button>
+        <button id="th-dark">🌙 Tối</button>
+      </div>
+      <label style="margin-top:14px"><span>Màu giao diện</span><span id="cname">Mặc định</span></label>
+      <div class="swatches" id="swatches"></div>
+      <div id="ccust" class="hide" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+        <input type="color" id="cc1" value="#22c55e"><input type="color" id="cc2" value="#3b82f6">
+      </div>
+      <label style="margin-top:14px"><span>🌐 Ngôn ngữ</span></label>
+      <select id="langsel" class="inp"><option value="vi">Tiếng Việt</option><option value="en">English</option><option value="auto">Tự động (theo trình duyệt)</option></select>
+      <label class="chk" style="margin-top:14px !important"><input type="checkbox" id="glasssw" checked> Liquid Glass (kính lỏng, kiểu iOS 26)</label>
+      <div id="gblurrow"><label style="margin-top:10px"><span>Độ mờ kính</span><span id="gbv">18 px</span></label>
+      <input type="range" id="gblur" min="4" max="40" step="1" value="18"></div>
+      <p class="note" style="margin:6px 0 0">Nền kính mờ trong suốt, vệt sáng chạy theo ngón tay/chuột, nút tab trượt kiểu giọt nước. Máy yếu bị giật thì tắt hoặc giảm độ mờ.</p>
+      <button class="ghost" id="arrbtn" style="margin-top:14px">✋ Sắp xếp thẻ &amp; tab (kéo thả)</button>
+      <p class="note" style="margin:6px 0 0">Hoặc nhấn giữ khoảng nửa giây vào một thẻ/tab bất kỳ. Khi các thẻ rung lên thì kéo sang chỗ khác (kể cả từ cột trái sang cột phải); chạm tab để xem tab khác. Bấm “Xong” để lưu.</p>
+      <label class="chk" style="margin-top:14px !important"><input type="checkbox" id="iconsw" checked> Hiện biểu tượng (emoji)</label>
+      <p class="note" style="margin:6px 0 0">Tắt thì toàn bộ biểu tượng emoji được ẩn, chỉ còn chữ.</p>
+      <label class="chk" style="margin-top:14px !important"><input type="checkbox" id="animsw" checked> Hiệu ứng chuyển động (animation)</label>
+      <p class="note" style="margin:6px 0 0">Gồm hiệu ứng hiện thẻ, chuyển tab, ngăn kéo, nhấp nháy khi quá to và pháo giấy khi thắng. Chong chóng và vòng quay vẫn quay bình thường.</p>
+      <label class="chk" style="margin-top:14px !important"><input type="checkbox" id="noselsw" checked> Chống bấm nhầm (nhấn giữ, bôi đen chữ)</label>
+      <p class="note" style="margin:6px 0 0">Chặn menu chuột phải/nhấn giữ và việc tự bôi đen chữ khi chạm hoặc kéo trên màn hình. Ô nhập chữ và phần hướng dẫn vẫn chọn/sao chép được.</p>
+    </div>
+
+    <div class="card" id="fpscard">
+      <div class="h">⏱️ FPS</div>
+      <label class="chk"><input type="checkbox" id="fpsshow" checked> Hiện số fps cạnh nút toàn màn hình</label>
+      <label class="chk"><input type="checkbox" id="fpsmaxsw" checked> Hiện thêm FPS cao nhất đã đạt</label>
+      <button class="ghost" id="fpsmaxclr" style="margin-top:6px">Xóa số cao nhất</button>
+      <label style="margin-top:12px"><span>Đếm FPS mỗi</span></label>
+      <select class="inp" id="fpsint"><option value="0.5">0,5 giây</option><option value="1">1 giây</option><option value="2">2 giây</option></select>
+      <label style="margin-top:12px"><span>Đếm tối đa FPS (giới hạn tốc độ khung hình)</span></label>
+      <select class="inp" id="fpscap"><option value="0">Không giới hạn</option><option value="15">15 fps</option><option value="24">24 fps</option><option value="30">30 fps</option><option value="60">60 fps</option><option value="90">90 fps</option><option value="120">120 fps</option></select>
+      <p class="note" style="margin:8px 0 0">Giới hạn FPS giúp tiết kiệm pin và đỡ giật trên máy yếu: đồng hồ, chong chóng, vòng quay sẽ cập nhật ít hơn nhưng vẫn đo đúng dB. Khi đặt giới hạn, thanh và đồng hồ đo cũng bỏ hiệu ứng làm mượt để nhìn thấy đúng tốc độ khung hình. Hiệu ứng CSS khác (kính, chuyển tab) không bị giới hạn.</p>
+    </div>
+
+    <div class="card" id="hudcard">
+      <div class="h">📟 Bảng trạng thái</div>
+      <p class="note" style="margin:0 0 10px">Ô bóng mờ ở góc dưới bên trái luôn hiện mức âm thanh của hai tab và tốc độ thay đổi dB (none = gần như đứng yên, slow = chậm, medium = vừa, fast = nhanh; cũ là mức trước khi đổi, mới là mức hiện tại). Tắt hoặc chỉnh độ hiện ở đây.</p>
+      <label class="chk"><input type="checkbox" id="hudsw" checked> Hiện bảng trạng thái</label>
+      <label style="margin-top:10px"><span>Độ hiện (100% = rõ hẳn)</span><span id="hudopv">75%</span></label>
+      <input type="range" id="hudop" min="10" max="100" step="5" value="75">
+    </div>
+
+    <div class="card" id="bgcard">
+      <div class="h">🖼️ Ảnh nền</div>
+      <p class="note" style="margin:0 0 10px">Dùng ảnh làm nền giao diện. Nên bật Liquid Glass để các thẻ trong suốt nhìn thấy ảnh.</p>
+      <div id="bgpick" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px"></div>
+      <button class="ghost" id="bgfilebtn" style="margin-top:10px">📁 Chọn ảnh từ máy</button>
+      <input type="file" id="bgfile" accept="image/*" class="hide">
+      <label style="margin-top:12px"><span>Độ phủ làm dịu ảnh</span><span id="bgdv">35%</span></label>
+      <input type="range" id="bgdim" min="0" max="90" step="5" value="35">
+      <label style="margin-top:10px"><span>Làm mờ ảnh</span><span id="bgbv">0 px</span></label>
+      <input type="range" id="bgblur" min="0" max="20" step="1" value="0">
+      <div class="err" id="bgerr"></div>
+    </div>
+
+    <div class="card" id="labcard">
+      <div class="h">🏷️ Nhãn mức dB</div>
+      <p class="note" style="margin:0 0 10px">Sửa lời hiện dưới đồng hồ theo từng mức. Mỗi dòng là “dưới X dB thì hiện nhãn này”; dòng cuối áp dụng cho phần còn lại. Mốc phải tăng dần.</p>
+      <div class="h" style="font-size:calc(14px * var(--fs))">Luyện đọc to (0–100 dB)</div>
+      <div id="lab2rows"></div>
+      <div class="h" style="font-size:calc(14px * var(--fs));margin-top:14px">Đo thường (0–150 dB)</div>
+      <div id="lab1rows"></div>
+      <div class="err" id="laberr"></div>
+      <button class="ghost" id="labreset" style="margin:10px 0 0">↺ Nhãn mặc định</button>
+    </div>
+
+    <div class="card">
+      <div class="h">💾 Lưu cài đặt</div>
+      <p class="note" style="margin:0 0 10px">Độ lệch hiệu chỉnh, ngưỡng tiếng nói, hệ số tăng, điểm bắt đầu tăng và giao diện được lưu tự động trong trình duyệt này và tự áp dụng ở lần mở sau.</p>
+      <div class="err" id="saved" style="color:var(--muted);margin:0 0 10px">Cài đặt được lưu tự động</div>
+      <button class="ghost" id="defaults" style="margin:0">↺ Khôi phục mặc định</button>
+    </div>
+  </section>
+  </main>
+  </div>
+</div>
+
+<dialog id="setup">
+  <div class="ghead"><span>⚙️ Thiết lập · các bước 01–07</span><button class="ghost" id="setupclose" style="margin:0">Đóng ✕</button></div>
+  <div class="gbody">
+
+      <div class="step">
+        <div class="srow"><span class="sn">01</span><span class="st">Bật micro</span><span class="chip" id="ck1">○</span><button class="ib" data-i="1" title="Thông tin">i</button></div>
+        <div class="shint hide" id="hint1">Bật micro (hoặc dùng "Giả lập âm thanh" ở thẻ nguồn) để máy đo nhận được âm thanh. Trình duyệt sẽ hỏi quyền micro, hãy chọn Cho phép.</div>
+        <div class="sbody"><button class="blue" id="stepmic">🎙️ Bật micro</button></div>
+      </div>
+
+      <div class="step">
+        <div class="srow"><span class="sn">02</span><span class="st">Thiết lập chong chóng</span><button class="ib" data-i="2" title="Thông tin">i</button></div>
+        <div class="shint hide" id="hint2">Chọn số cánh và tốc độ quay tối đa (vòng/giây) của chong chóng. Chong chóng quay nhanh hay chậm tùy bạn đọc to hay nhỏ.</div>
+        <div class="sbody">
+          <label><span>Số cánh</span><span id="pwbv">6</span></label>
+          <input type="range" id="pwb" min="3" max="10" step="1" value="6">
+          <label style="margin-top:10px"><span>Tốc độ tối đa (vòng/giây)</span><span id="pwmv">3</span></label>
+          <input type="range" id="pwm" min="1" max="8" step="0.5" value="3">
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="srow"><span class="sn">03</span><span class="st">Thu thập chong chóng</span><span class="chip" id="ck3">○</span><button class="ib" data-i="3" title="Thông tin">i</button></div>
+        <div class="shint hide" id="hint3">Mỗi vòng chong chóng quay được cộng dồn vào "Đã thu thập". Đủ số vòng quy định sẽ đổi thành 1 lượt quay cho Vòng quay may mắn (nếu bạn bật yêu cầu lượt quay ở bước 05).</div>
+        <div class="sbody">
+          <label><span>Số vòng đổi 1 lượt quay</span></label>
+          <input type="range" id="pwp" min="5" max="100" step="5" value="10">
+          <button class="ghost" id="pwreset" style="margin-top:10px">↺ Đặt lại thu thập</button>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="srow"><span class="sn">04</span><span class="st">Điều chỉnh độ nhạy</span><button class="ib" data-i="4" title="Thông tin">i</button></div>
+        <div class="shint hide" id="hint4">Độ nhạy cao: chong chóng quay ngay cả khi âm thanh nhỏ. Độ nhạy thấp: phải đọc rất to mới quay. Ngưỡng quay (dB) hiển thị bên cạnh.</div>
+        <div class="sbody">
+          <label><span>Độ nhạy</span><span id="sensv">60%</span></label>
+          <input type="range" id="pwsens" min="1" max="100" step="1" value="60">
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="srow"><span class="sn">05</span><span class="st">Thiết lập vòng quay</span><button class="ib" data-i="5" title="Thông tin">i</button></div>
+        <div class="shint hide" id="hint5">Chia làm 2 phần: 01 là danh sách mục tiêu dB, 02 là các tùy chọn nâng cao (nội dung, màu, phong cách, chữ, tốc độ quay).</div>
+        <div class="sbody">
+
+          <div class="sub">
+            <div class="srow"><span class="sn sn2">01</span><span class="st">Mục tiêu dB</span><button class="ib" data-i="51" title="Thông tin">i</button></div>
+            <div class="shint hide" id="hint51">Danh sách mục tiêu dB trên vòng quay (2–12 số, từ 10 đến 100, cách nhau bằng dấu phẩy). Bật ô bên dưới nếu muốn phải có lượt quay từ chong chóng mới được quay. Danh sách này dùng khi nội dung vòng quay ở chế độ "Mục tiêu dB".</div>
+            <div class="sbody">
+              <input class="inp" id="wtargets" type="text" value="40,50,60,70,80,90,95,100" autocomplete="off">
+              <div class="err" id="werr" style="margin:6px 0 0"></div>
+              <label class="chk"><input type="checkbox" id="wreq"> Cần lượt quay từ chong chóng mới được quay</label>
+            </div>
+          </div>
+
+          <div class="sub">
+            <div class="srow"><span class="sn sn2">02</span><span class="st">Nâng cao</span><button class="ib" data-i="52" title="Thông tin">i</button></div>
+            <div class="shint hide" id="hint52">Chế độ "Tùy chỉnh": vòng quay không cần là dB, mỗi dòng là một ô (nhãn tự đặt). Thêm "| 70" sau nhãn nếu muốn ô đó là thử thách đọc to ≥ 70 dB, không thêm thì chỉ hiện kết quả. Ngoài ra bạn chỉnh được màu, phong cách, màu và cỡ chữ, chữ ở tâm và thời gian quay.</div>
+            <div class="sbody">
+              <label><span>Nội dung vòng quay</span></label>
+              <select id="wmode" class="inp">
+                <option value="db">Mục tiêu dB (theo danh sách 01)</option>
+                <option value="custom">Tùy chỉnh (tự đặt nhãn)</option>
+              </select>
+              <div id="wcustomwrap" class="hide" style="margin-top:8px">
+                <textarea class="inp" id="wcustom" spellcheck="false" placeholder="Mỗi dòng là một ô. VD: Hát 1 bài | 70"></textarea>
+                <div class="err" id="wcerr" style="margin:6px 0 0"></div>
+              </div>
+
+              <label style="margin-top:12px"><span>Bảng màu</span></label>
+              <select id="wpal" class="inp">
+                <option value="rainbow">Cầu vồng (mặc định)</option>
+                <option value="pastel">Pastel</option>
+                <option value="cool">Tông lạnh</option>
+                <option value="warm">Tông nóng</option>
+                <option value="mono">Đơn sắc xanh</option>
+                <option value="bw">Đen trắng</option>
+                <option value="custom">Tự chọn 2 màu</option>
+              </select>
+              <div id="wcolors" class="hide" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+                <input type="color" id="wc1" value="#3b82f6"><input type="color" id="wc2" value="#f59e0b">
+              </div>
+
+              <label style="margin-top:12px"><span>Phong cách</span></label>
+              <select id="wstyle" class="inp">
+                <option value="classic">Cổ điển (có viền)</option>
+                <option value="flat">Phẳng (không viền)</option>
+                <option value="lights">Viền đèn (chấm sáng)</option>
+                <option value="shade">Bóng đổ (gradient)</option>
+              </select>
+
+              <label style="margin-top:12px"><span>Màu chữ</span></label>
+              <select id="wtcolor" class="inp">
+                <option value="auto">Tự động (theo màu nền)</option>
+                <option value="white">Trắng</option>
+                <option value="black">Đen</option>
+              </select>
+
+              <label style="margin-top:12px"><span>Cỡ chữ trên vòng quay</span><span id="wtsv">100%</span></label>
+              <input type="range" id="wts" min="60" max="140" step="5" value="100">
+
+              <label style="margin-top:12px"><span>Chữ ở tâm (tối đa 4 ký tự)</span></label>
+              <input class="inp" id="whub" type="text" maxlength="4" value="dB" autocomplete="off">
+
+              <label style="margin-top:12px"><span>Thời gian quay (giây)</span><span id="wdurv">4.2</span></label>
+              <input type="range" id="wdur" min="2" max="12" step="0.2" value="4.2">
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="srow"><span class="sn">06</span><span class="st">Thiết lập quà</span><button class="ib" data-i="6" title="Thông tin">i</button></div>
+        <div class="shint hide" id="hint6">Mỗi dòng là một món quà theo dạng "Tên quà | số điểm" (tối đa 20 món, điểm từ 1 đến 99999). Điểm kiếm được từ vòng quay may mắn và được đổi ở thẻ "Đổi quà bằng điểm".</div>
+        <div class="sbody">
+          <textarea class="inp" id="wrewards" spellcheck="false" placeholder="VD: Ly trà sữa | 150"></textarea>
+          <div class="err" id="wrerr" style="margin:6px 0 0"></div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="srow"><span class="sn">07</span><span class="st">Thiết lập thời gian</span><button class="ib" data-i="7" title="Thông tin">i</button></div>
+        <div class="shint hide" id="hint7">Đặt thời gian đếm ngược cho mỗi lượt luyện đọc (mặc định 10 phút). Chỉnh được cả phút và giây. Số đếm nằm ở thẻ "Thời gian" ngoài trang, bấm Bắt đầu ở đó để chạy.</div>
+        <div class="sbody">
+          <div style="display:flex;gap:10px">
+            <div style="flex:1"><label><span>Phút</span></label><input type="number" class="inp" id="tmmin" min="0" max="180" step="1" value="10" inputmode="numeric"></div>
+            <div style="flex:1"><label><span>Giây</span></label><input type="number" class="inp" id="tmsec" min="0" max="59" step="1" value="0" inputmode="numeric"></div>
+          </div>
+          <div class="err" id="tmerr" style="margin:6px 0 0"></div>
+        </div>
+      </div>
+      </div>
+  </div>
+</dialog>
+
+<dialog id="rstdlg">
+  <div class="ghead"><span>↺ Khôi phục mặc định</span><button class="ghost" id="rstclose" style="margin:0">Đóng ✕</button></div>
+  <div class="gbody">
+    <p class="note" style="margin-top:0">Chọn các mục muốn đặt lại về mặc định.</p>
+    <div id="rstlist"></div>
+    <label class="chk" style="margin-top:14px !important"><input type="checkbox" id="rstsave" checked> Lưu thay đổi này</label>
+    <p class="note" style="margin:4px 0 0">Bỏ chọn: chỉ xem thử mặc định, tải lại trang sẽ trở về cài đặt đã lưu trước đó.</p>
+    <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+      <button class="ghost" id="rstall" style="margin:0;flex:1">Chọn tất cả</button>
+      <button class="ghost" id="rstnone" style="margin:0;flex:1">Bỏ chọn</button>
+      <button id="rstgo" style="margin:0;flex:2">Đặt lại</button>
+    </div>
+    <div class="err" id="rsterr"></div>
+  </div>
+</dialog>
+
+<dialog id="guide">
+  <div class="ghead"><span>📖 Hướng dẫn sử dụng</span><button class="ghost" id="guideclose" style="margin:0">Đóng ✕</button></div>
+  <div class="gbody" id="guidebody" data-noi18n>
+    <h3>1. Bắt đầu nhanh</h3>
+    <ul>
+      <li>Bấm <b>Bật micro</b> và chọn Cho phép quyền micro. Muốn đo nhạc thì bấm <b>Giả lập âm thanh</b> (mục 4).</li>
+      <li>Trang cần mở bằng <b>HTTPS</b> hoặc từ file trên máy để micro hoạt động.</li>
+      <li>Số dB là <b>ước lượng</b> từ micro thiết bị, nên hãy hiệu chỉnh (mục 6) nếu cần chính xác hơn.</li>
+    </ul>
+    <h3>2. Tab Đo thường (0–150 dB)</h3>
+    <ul>
+      <li>Đồng hồ lớn hiện mức dB hiện tại kèm mô tả (yên tĩnh, ồn, nguy hiểm...).</li>
+      <li><b>LOW / MID / HIGH</b>: mức bass (20–250 Hz), mid (250 Hz–4 kHz) và treble (4–16 kHz).</li>
+      <li>Có thấp nhất, trung bình, cao nhất và biểu đồ theo thời gian. Bấm "Đặt lại thống kê" để làm mới.</li>
+    </ul>
+    <h3>3. Tab Luyện đọc to (0–100 dB)</h3>
+    <ul>
+      <li>Đo liên tục, hiện <b>đỉnh</b> và <b>kỷ lục</b>. Không có tiếng nói thì về 0 (xem ngưỡng tiếng nói ở mục 6).</li>
+      <li>Chế độ này tăng dB từ 40 trở lên nên dễ đạt 100 dB hơn tab Đo thường.</li>
+      <li>Bấm nút <b>⚙️ Thiết lập</b> để mở ngăn <b>các bước 01–07</b>: bật micro, thiết lập chong chóng, thu thập vòng quay, chỉnh độ nhạy, thiết lập vòng quay, thiết lập quà. Bấm nút <b>i</b> cạnh mỗi bước để xem giải thích. Chong chóng có nút <b>Kiểm tra</b> riêng ở thẻ 🎐.</li>
+      <li><b>Đổi quà bằng điểm</b>: điểm kiếm được khi đạt mục tiêu dB trên vòng quay. Bấm "Đổi" ở món quà đủ điểm. Tên quà và số điểm tự đặt ở bước 06 (mỗi dòng "Tên quà | điểm").</li>
+      <li><b>Chong chóng</b> quay theo độ to của giọng bạn. Mỗi vòng được cộng dồn, đủ số vòng sẽ đổi thành 1 lượt quay. Nút <b>Kiểm tra chong chóng</b> chạy thử bằng âm thanh mô phỏng 0 → 100 → 0 dB.</li>
+      <li><b>Vòng quay may mắn</b>: quay để nhận mục tiêu dB rồi đọc to vượt mục tiêu để được điểm. "Bỏ qua mục tiêu" làm chuỗi thắng về 0.</li>
+      <li><b>Thiết lập vòng quay (bước 05)</b>: phần 01 sửa danh sách mục tiêu dB. Phần 02 (Nâng cao) cho đổi nội dung thành nhãn tự đặt (mỗi dòng một ô, thêm "| 70" nếu ô đó là thử thách ≥ 70 dB), đổi bảng màu, phong cách, màu và cỡ chữ, chữ ở tâm và thời gian quay.</li>
+    </ul>
+    <h3>4. Giả lập âm thanh</h3>
+    <ul>
+      <li>Dán URL nhạc rồi bấm <b>Tải</b>, hoặc chọn file nhạc từ máy. Chọn xong micro tự tắt và máy đo tính dB của nhạc.</li>
+      <li>Có phát/tạm dừng, tua, <b>âm lượng giả lập 0–200%</b> (làm đổi dB đo được), lặp lại, phát ra loa.</li>
+      <li>URL phải cho phép CORS, nếu không hãy tải file về rồi chọn file. Bấm "Bật micro" để quay lại micro.</li>
+    </ul>
+    <h3>5. Nút ⛶ (toàn màn hình)</h3>
+    <ul><li>Ở góc trên bên phải, bấm để vào hoặc thoát chế độ toàn màn hình (iPhone/iPad có thể không hỗ trợ).</li></ul>
+    <h3>6. Tab Hiệu chỉnh</h3>
+    <ul>
+      <li><b>Xem trước tab Luyện đọc to</b> luôn hiện ở đầu để bạn vừa chỉnh vừa xem.</li>
+      <li><b>Hiệu chỉnh độ lệch</b> (−50.0 đến +50.0 dB): so với máy đo chuẩn rồi chỉnh cho khớp.</li>
+      <li><b>Ngưỡng tiếng nói</b>: dưới ngưỡng thì tab Luyện đọc to hiện 0. Im lặng mà vẫn hiện số thì tăng ngưỡng; nói nhỏ bị về 0 thì giảm ngưỡng.</li>
+      <li><b>Hệ số tăng / Bắt đầu tăng từ</b>: quyết định độ dễ đạt 100 dB ở tab Luyện đọc to.</li>
+      <li><b>Font chữ</b>: chọn font, gõ tên font đã cài, hoặc tải file font (tối đa 10 MB); chỉnh cỡ chữ 70–150%.</li>
+      <li><b>Giao diện</b>: Theo hệ thống, Sáng hoặc Tối.</li>
+    </ul>
+    <h3>7. Lưu cài đặt</h3>
+    <ul>
+      <li>Cài đặt được lưu tự động trong trình duyệt và tự áp dụng lần sau. "Khôi phục mặc định" đưa mọi thứ về ban đầu.</li>
+      <li>Điểm, lịch sử đổi quà và số vòng chong chóng đã thu thập được lưu trong trình duyệt. Chuỗi thắng thì không được lưu. "Khôi phục mặc định" không xóa điểm.</li>
+    </ul>
+  </div>
+</dialog>
+
+<div id="hud" aria-hidden="true">
+  <div><span>Mức âm thanh Đo thường:</span> <b id="hudn">--</b></div>
+  <div><span>Mức âm thanh Luyện đọc to:</span> <b id="hudv">--</b></div>
+  <div><span>Trạng thái cũ:</span> <b id="hudo">none</b></div>
+  <div><span>Trạng thái mới:</span> <b id="hudc">none</b></div>
+</div>
+<div id="arrbar" class="hide" role="toolbar"><span>✋ Kéo thẻ / tab để sắp xếp</span><button id="arrdone">Xong</button><button id="arrreset" class="ghost">↺ Ban đầu</button></div>
+
+<script>
+// Giới hạn FPS tối đa: bọc requestAnimationFrame (mọi vòng lặp của trang dùng chung)
+var fpsCap = 0;
+(function () {
+  const _raf = window.requestAnimationFrame.bind(window), _caf = window.cancelAnimationFrame.bind(window);
+  let nid = 1, lastNow = -1, lastOk = true, lastPass = 0; const map = new Map();
+  const frameOk = now => {
+    if (now === lastNow) return lastOk;
+    lastNow = now;
+    lastOk = !fpsCap || now - lastPass >= 1000 / fpsCap - 3;
+    if (lastOk) lastPass = now;
+    return lastOk;
+  };
+  window.requestAnimationFrame = cb => {
+    const my = nid++;
+    const step = now => { if (!frameOk(now)) { map.set(my, _raf(step)); return; } map.delete(my); cb(now); };
+    map.set(my, _raf(step)); return my;
+  };
+  window.cancelAnimationFrame = id => { const u = map.get(id); if (u !== undefined) { _caf(u); map.delete(id); } else _caf(id); };
+})();
+const $ = id => document.getElementById(id);
+let audioCtx, analyser, tbuf, fbuf, raf, running = false;
+let offset = 100, sm = 0, smB = 0, smM = 0, smT = 0;
+let mode = 1;
+let loadingSettings = true;
+const LEV_DEF = {
+  l1: [
+  [20, 'Rất yên tĩnh (thì thầm, phòng thu)'],
+  [40, 'Yên tĩnh (thư viện, phòng ngủ)'],
+  [60, 'Bình thường (nói chuyện, văn phòng)'],
+  [80, 'Ồn (đường phố, máy hút bụi)'],
+  [100, 'Rất ồn (xe máy, máy xay) — hại tai nếu lâu'],
+  [120, 'Nguy hiểm (hòa nhạc, còi xe)'],
+  [140, 'Đau tai (máy bay cất cánh gần)'],
+  [151, 'Cực kỳ nguy hiểm (tiếng nổ, súng)']
+],
+  l2: [
+  [30, 'Nhỏ quá, to lên nào!'], [50, 'To lên chút nào!'], [65, 'Khá to. To lên chút nữa đi!'],
+  [80, 'To lắm! To tiếp đi!'], [92, 'Rất to! Cố thêm chút nữa!'], [101, 'Mức này rất to. Cố giữ vững nhé!']
+]};
+const DEFAULTS = {fpsshow: true, fpsmax: true, fpsint: 0.5, fpscap: 0, hud: true, hudop: 75, tmin: 10, tmsec: 0, nosel: true, bgmode: 'none', bgdim: 35, bgblur: 0, lang: 'vi', glass: true, gblur: 18, lab1: LEV_DEF.l1.map(x => x.slice()), lab2: LEV_DEF.l2.map(x => x.slice()), anim: !matchMedia('(prefers-reduced-motion: reduce)').matches, adj: 0, gate: 50, gain: 1.25, start: 40, font: 'sys', fcustom: '', fscale: 100,
+  pwb: 6, pwm: 3, sens: 60, per: 10, req: false, targets: '40,50,60,70,80,90,95,100',
+  wmode: 'db', wcustom: 'Hát 1 bài | 70\nKể chuyện cười\nNhảy 10 giây | 60\nThưởng nóng! | 90', wpal: 'rainbow', wc1: '#3b82f6', wc2: '#f59e0b',
+  wstyle: 'classic', wtcolor: 'auto', wts: 100, whub: 'dB', wdur: 4.2,
+  color: 'default', cc1: '#22c55e', cc2: '#3b82f6', icons: true,
+  wrewards: 'Kẹo ngọt 🍬 | 50\nLy trà sữa 🧋 | 150\nPhiếu miễn rửa chén | 300\nQuà bí mật 🎁 | 500'};
+let saveTimer;
+function currentSettings() {
+  return {
+      adj: +$('off').value, gate: +$('gate').value, gain: +$('gain').value, start: +$('lstart').value,
+      font: $('fontsel').value, fcustom: $('fontcustom').value, fscale: +$('fontsize').value,
+      pwb: +$('pwb').value, pwm: +$('pwm').value, sens: +$('pwsens').value, per: +$('pwp').value,
+      req: $('wreq').checked, targets: lastTargets,
+      wmode: $('wmode').value, wcustom: $('wcustom').value, wpal: $('wpal').value, wc1: $('wc1').value, wc2: $('wc2').value,
+      wstyle: $('wstyle').value, wtcolor: $('wtcolor').value, wts: +$('wts').value, whub: $('whub').value, wdur: +$('wdur').value,
+      wrewards: $('wrewards').value, lab1: levels1, lab2: levels2, color: curColor, cc1: $('cc1').value, cc2: $('cc2').value, icons: $('iconsw').checked, anim: $('animsw').checked, glass: $('glasssw').checked, gblur: +$('gblur').value, bgmode: bgMode, bgdim: bgDim, bgblur: bgBlur, lang: langPref, nosel: noSel, tmin: tmMin, tmsec: tmSec, hud: hudOn, hudop: hudOp, fpsshow: fpsShow, fpsmax: fpsMaxOn, fpsint: fpsInt, fpscap: fpsCap};
+}
+function saveSettings() {
+  if (loadingSettings) return;
+  try {
+    localStorage.setItem('dbSettings', JSON.stringify(currentSettings()));
+    $('saved').textContent = '✓ Đã lưu tự động';
+  } catch (e) { $('saved').textContent = 'Trình duyệt không cho lưu cài đặt'; }
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { $('saved').textContent = 'Cài đặt được lưu tự động'; }, 1500);
+}
+
+// ===== Tabs =====
+function setMode(m) {
+  mode = m;
+  $('p1').classList.toggle('hide', m !== 1);
+  $('p2').classList.toggle('hide', m !== 2);
+  $('p3').classList.toggle('hide', m !== 3);
+  for (const k of [1, 2, 3]) $('pane' + k).classList.toggle('hide', m !== k);
+  if (m !== 2 && $('setup').open) $('setup').close();
+  $('t1').classList.toggle('on', m === 1);
+  $('t2').classList.toggle('on', m === 2);
+  $('t3').classList.toggle('on', m === 3);
+  if (m === 1) draw();
+  posInd(true);
+}
+$('t1').onclick = () => setMode(1);
+$('t2').onclick = () => setMode(2);
+$('t3').onclick = () => setMode(3);
+function setAdj(v) {
+  v = Math.round(clamp(parseFloat(v) || 0, -50, 50) * 10) / 10;
+  offset = 100 + v;
+  $('off').value = v; $('offn').value = v.toFixed(1);
+  $('offv').textContent = (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1);
+  saveSettings();
+}
+$('off').oninput = e => setAdj(e.target.value);
+$('offn').onchange = e => setAdj(e.target.value);
+$('om').onclick = () => setAdj(+$('off').value - 0.1);
+$('op').onclick = () => setAdj(+$('off').value + 0.1);
+$('o0').onclick = () => setAdj(0);
+
+// ===== Giao diện sáng / tối / theo hệ thống =====
+function setTheme(t, save) {
+  const root = document.documentElement;
+  if (t === 'light' || t === 'dark') root.setAttribute('data-theme', t); else { root.removeAttribute('data-theme'); t = 'auto'; }
+  for (const k of ['auto', 'light', 'dark']) $('th-' + k).classList.toggle('on', k === t);
+  if (save) { try { localStorage.setItem('dbTheme', t); } catch (e) {} }
+  draw(); drawWheel();
+}
+for (const k of ['auto', 'light', 'dark']) $('th-' + k).onclick = () => setTheme(k, true);
+matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { draw(); drawWheel(); });
+
+// ===== Hiệu ứng (animation) =====
+const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let animOn = true;
+function setAnim(on) {
+  animOn = on; $('animsw').checked = on;
+  document.documentElement.setAttribute('data-anim', on ? 'on' : 'off');
+  saveSettings();
+}
+$('animsw').onchange = () => setAnim($('animsw').checked);
+function pop(el) { if (!animOn || !el) return; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+for (const id of ['wmsg', 'gmsg', 'pwtest']) {
+  new MutationObserver(() => { if (!animOn) return; const el = $(id); el.classList.remove('msgin'); void el.offsetWidth; el.classList.add('msgin'); })
+    .observe($(id), {childList: true});
+}
+function confetti(from, n = 40) {
+  if (!animOn || !from) return;
+  const rc = from.getBoundingClientRect(), x = rc.left + rc.width / 2, y = rc.top + rc.height / 2;
+  const cols = ['#ef4444', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7', '#ec4899', '#fde047'];
+  for (let i = 0; i < n; i++) {
+    const d = document.createElement('i'), a = Math.random() * Math.PI * 2, v = 90 + Math.random() * 230;
+    d.style.cssText = 'position:fixed;left:' + x + 'px;top:' + y + 'px;width:8px;height:12px;border-radius:2px;pointer-events:none;z-index:60;background:' + cols[i % cols.length];
+    document.body.appendChild(d);
+    d.animate([{transform: 'translate(0,0) rotate(0deg)', opacity: 1},
+      {transform: 'translate(' + (Math.cos(a) * v) + 'px,' + (Math.sin(a) * v + 220) + 'px) rotate(' + (Math.random() * 900 - 450) + 'deg)', opacity: 0}],
+      {duration: 1000 + Math.random() * 800, easing: 'cubic-bezier(.2,.7,.3,1)'}).onfinish = () => d.remove();
+  }
+}
+
+// ===== Màu giao diện =====
+const COLORS = {
+  default: ['Mặc định', '#22c55e', '#3b82f6'],
+  ocean: ['Đại dương', '#06b6d4', '#0ea5e9'],
+  forest: ['Rừng xanh', '#22c55e', '#16a34a'],
+  sunset: ['Hoàng hôn', '#f97316', '#ef4444'],
+  grape: ['Tím nho', '#a855f7', '#8b5cf6'],
+  candy: ['Hồng kẹo', '#ec4899', '#f43f5e'],
+  mono: ['Đơn sắc', '#94a3b8', '#64748b'],
+  custom: ['Tự chọn', '', '']
+};
+let curColor = 'default';
+for (const k in COLORS) {
+  const b = document.createElement('button'); b.className = 'sw' + (k === 'custom' ? ' cust' : ''); b.dataset.k = k; b.title = COLORS[k][0];
+  if (k !== 'custom') b.style.setProperty('background', 'linear-gradient(135deg,' + COLORS[k][1] + ' 50%,' + COLORS[k][2] + ' 50%)', 'important');
+  b.onclick = () => { curColor = k; applyColor(); };
+  $('swatches').appendChild(b);
+}
+function applyColor() {
+  const root = document.documentElement;
+  root.setAttribute('data-color', curColor);
+  for (const v of ['--c1', '--c2', '--c3']) root.style.removeProperty(v);
+  if (curColor === 'custom') {
+    root.style.setProperty('--c1', $('cc1').value); root.style.setProperty('--c2', $('cc2').value); root.style.setProperty('--c3', $('cc2').value);
+  }
+  document.querySelectorAll('.sw').forEach(b => b.classList.toggle('on', b.dataset.k === curColor));
+  $('cname').textContent = COLORS[curColor][0];
+  $('ccust').classList.toggle('hide', curColor !== 'custom');
+  $('ccust').style.display = curColor === 'custom' ? 'grid' : '';
+  saveSettings();
+  setTimeout(() => { draw(); drawWheel(); }, 30);
+}
+$('cc1').oninput = $('cc2').oninput = applyColor;
+
+// ===== Bật / tắt biểu tượng (emoji) =====
+const EM = '[\\p{Extended_Pictographic}\\u{20E3}\\u{FE0F}\\u{200D}\\u275A]';
+const reAll = new RegExp(EM + '+', 'gu'), reLead = new RegExp('^(\\s*)(?:' + EM + '\\s*)+', 'u'),
+      reTrail = new RegExp('(?:\\s*' + EM + ')+(\\s*)$', 'u'), reHas = new RegExp(EM, 'u');
+let iconsOn = true;
+const iconOrig = new Map();
+function stripText(t) {
+  const out = t.replace(reLead, '$1').replace(reTrail, '$1').replace(reAll, ' ').replace(/ {2,}/g, ' ');
+  return out.trim() === '' ? t : out;      // nút chỉ có biểu tượng thì giữ nguyên
+}
+function stripNode(n) {
+  if (n.nodeType !== 3) return;
+  const t = n.nodeValue;
+  if (!reHas.test(t)) return;
+  const o = stripText(t);
+  if (o !== t) { iconOrig.set(n, t); n.nodeValue = o; }
+}
+function walkStrip(root) {
+  const skip = new Set(['SCRIPT', 'STYLE', 'TEXTAREA']);
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {acceptNode: n => skip.has(n.parentNode.nodeName) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT});
+  const list = []; while (w.nextNode()) list.push(w.currentNode);
+  list.forEach(stripNode);
+}
+const iconObs = new MutationObserver(ms => {
+  iconObs.disconnect();
+  for (const m of ms) {
+    if (m.type === 'characterData') stripNode(m.target);
+    else m.addedNodes.forEach(nd => nd.nodeType === 3 ? stripNode(nd) : nd.nodeType === 1 && walkStrip(nd));
+  }
+  iconObs.observe(document.body, {childList: true, subtree: true, characterData: true});
+});
+function setIcons(on) {
+  iconsOn = on; $('iconsw').checked = on;
+  if (!on) {
+    walkStrip(document.body);
+    iconObs.observe(document.body, {childList: true, subtree: true, characterData: true});
+  } else {
+    iconObs.disconnect();
+    iconOrig.forEach((orig, nd) => { if (nd.isConnected) nd.nodeValue = orig; });
+    iconOrig.clear();
+  }
+  saveSettings();
+}
+$('iconsw').onchange = () => setIcons($('iconsw').checked);
+
+// ===== Liquid Glass =====
+let glassOn = true;
+function setGlass(on, blur) {
+  glassOn = on !== false; $('glasssw').checked = glassOn;
+  if (blur != null) $('gblur').value = blur;
+  const root = document.documentElement;
+  root.setAttribute('data-glass', glassOn ? 'on' : 'off');
+  root.style.setProperty('--gb', $('gblur').value + 'px');
+  $('gbv').textContent = $('gblur').value + ' px';
+  $('gblurrow').style.display = glassOn ? '' : 'none';
+  saveSettings(); posInd();
+}
+$('glasssw').onchange = () => setGlass($('glasssw').checked);
+$('gblur').oninput = () => setGlass(glassOn);
+// vệt sáng chạy theo con trỏ
+let _hl = null;
+document.addEventListener('pointermove', e => {
+  if (!glassOn || _hl) return;
+  const el = e.target.closest && e.target.closest('.card,.tabs'); if (!el) return;
+  _hl = requestAnimationFrame(() => {
+    _hl = null; const r = el.getBoundingClientRect();
+    el.style.setProperty('--mx', (e.clientX - r.left) + 'px'); el.style.setProperty('--my', (e.clientY - r.top) + 'px');
+  });
+});
+// thanh trượt của tab
+let _indInit = false;
+function posInd(anim) {
+  const t = $('maintabs'), ind = t.querySelector('.ind'), on = t.querySelector('button.on');
+  if (!on || !glassOn || !on.offsetWidth) return;
+  const x = on.offsetLeft, w = on.offsetWidth;
+  const changed = ind.dataset.x !== String(x);
+  ind.style.width = w + 'px'; ind.style.transform = 'translateX(' + x + 'px)';
+  if (!_indInit) { _indInit = true; requestAnimationFrame(() => ind.classList.add('rdy')); }
+  else if (anim && changed && animOn && ind.animate) ind.animate([{scale: '1 1'}, {scale: '1.16 .9', offset: .4}, {scale: '1 1'}], {duration: 460, easing: 'ease-out'});
+  ind.dataset.x = x;
+}
+new ResizeObserver(() => posInd()).observe($('maintabs'));
+addEventListener('resize', () => posInd());
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => posInd());
+
+// ===== Sắp xếp thẻ & tab (kéo thả) =====
+const GROUPS = [['maintabs'], ['pane1', 'p1'], ['pane2', 'p2'], ['pane3', 'p3']];
+const CONTS = GROUPS.flat();
+const itemsOf = c => [...c.children].filter(el => el.dataset.lk);
+const ORIG = {};
+GROUPS.forEach((g, gi) => g.forEach(id => {
+  const c = $(id);
+  [...c.children].forEach((el, i) => {
+    if (id === 'maintabs' ? el.tagName === 'BUTTON' : el.classList.contains('card')) { el.dataset.lk = id + '_' + i; el.dataset.g = gi; }
+  });
+  ORIG[id] = itemsOf(c).map(el => el.dataset.lk);
+}));
+function layoutNow() { const o = {}; CONTS.forEach(id => o[id] = itemsOf($(id)).map(el => el.dataset.lk)); return o; }
+function applyLayout(o) {
+  const map = {}; document.querySelectorAll('[data-lk]').forEach(el => map[el.dataset.lk] = el);
+  const all = Object.keys(map);
+  const seen = new Set();
+  for (const id of CONTS) {
+    const arr = o && o[id]; if (!Array.isArray(arr)) return false;
+    for (const k of arr) {
+      if (!map[k] || seen.has(k)) return false;
+      if (!GROUPS[map[k].dataset.g].includes(id)) return false;
+      seen.add(k);
+    }
+  }
+  if (seen.size !== all.length) return false;
+  for (const id of CONTS) o[id].forEach(k => $(id).appendChild(map[k]));
+  return true;
+}
+function saveLayout() {
+  document.documentElement.classList.add('arranged');
+  try { localStorage.setItem('dbLayout', JSON.stringify(layoutNow())); } catch (e) {}
+}
+try {
+  const raw = localStorage.getItem('dbLayout');
+  if (raw) { const o = JSON.parse(raw); if (applyLayout(o)) document.documentElement.classList.add('arranged'); }
+} catch (e) {}
+posInd();
+
+let arrOn = false;
+function setArr(on) {
+  arrOn = on; document.body.classList.toggle('arr', on); $('arrbar').classList.toggle('hide', !on);
+  if (!on) endDrag(false);
+}
+$('arrbtn').onclick = () => setArr(true);
+$('arrdone').onclick = () => setArr(false);
+$('arrreset').onclick = () => { applyLayout(ORIG); try { localStorage.removeItem('dbLayout'); } catch (e) {} posInd(); };
+
+let lp = null, drag = null;
+document.addEventListener('pointerdown', e => {
+  const it = e.target.closest && e.target.closest('[data-lk]');
+  if (!it || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  if (!arrOn) {
+    if (e.target.closest('input,textarea,select,canvas,a,label')) return;
+    clearTimeout(lp && lp.t);
+    lp = {x: e.clientX, y: e.clientY, t: setTimeout(() => { lp = null; setArr(true); try { navigator.vibrate && navigator.vibrate(15); } catch (_) {} }, 550)};
+    return;
+  }
+  e.preventDefault();
+  drag = {it, sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY, on: false, last: 0};
+});
+document.addEventListener('pointermove', e => {
+  if (lp && Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > 10) { clearTimeout(lp.t); lp = null; }
+  if (!drag) return;
+  drag.x = e.clientX; drag.y = e.clientY;
+  if (!drag.on && Math.hypot(drag.x - drag.sx, drag.y - drag.sy) > 6) startDrag();
+  if (drag.on) { placeGhost(); e.preventDefault(); }
+});
+function upAll(e) {
+  if (lp) { clearTimeout(lp.t); lp = null; }
+  if (!drag) return;
+  const d = drag, moved = d.on;
+  endDrag(e.type !== 'pointercancel');
+  if (!moved && d.it.id && /^t[123]$/.test(d.it.id) && e.type === 'pointerup') setMode(+d.it.id[1]);
+}
+document.addEventListener('pointerup', upAll);
+document.addEventListener('pointercancel', upAll);
+document.addEventListener('contextmenu', e => { if (lp || arrOn) e.preventDefault(); });
+document.addEventListener('click', e => { if (arrOn && e.target.closest && e.target.closest('[data-lk]')) { e.preventDefault(); e.stopPropagation(); } }, true);
+
+let ghost = null, dragRaf = 0;
+function startDrag() {
+  const it = drag.it, r = it.getBoundingClientRect();
+  drag.on = true; drag.ox = drag.sx - r.left; drag.oy = drag.sy - r.top;
+  ghost = it.cloneNode(true);
+  ghost.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
+  ghost.removeAttribute('id'); delete ghost.dataset.lk;
+  ghost.classList.add('ghost-drag'); ghost.classList.remove('dragging'); if (it.tagName === 'BUTTON') ghost.classList.add('tg');
+  ghost.style.width = r.width + 'px'; ghost.style.height = Math.min(r.height, 190) + 'px';
+  document.body.appendChild(ghost);
+  it.classList.add('dragging');
+  placeGhost();
+  const loop = () => { if (!drag || !drag.on) return; autoScroll(); const n = performance.now(); if (n - drag.last > 80) { drag.last = n; moveItem(); } dragRaf = requestAnimationFrame(loop); };
+  dragRaf = requestAnimationFrame(loop);
+}
+function placeGhost() { if (ghost) { ghost.style.left = (drag.x - drag.ox) + 'px'; ghost.style.top = (drag.y - drag.oy) + 'px'; } }
+function autoScroll() {
+  const y = drag.y, h = innerHeight, side = document.querySelector('.side');
+  const d = y < 70 ? -14 : y > h - 70 ? 14 : 0; if (!d) return;
+  const sr = side && side.getBoundingClientRect();
+  if (sr && side.scrollHeight > side.clientHeight && drag.x >= sr.left && drag.x <= sr.right) side.scrollTop += d; else scrollBy(0, d);
+}
+function moveItem() {
+  const it = drag.it, x = drag.x, y = drag.y;
+  const conts = GROUPS[it.dataset.g].map($).filter(c => c.offsetParent !== null || getComputedStyle(c).display !== 'none');
+  let cont = null;
+  for (const c of conts) { if (getComputedStyle(c).display === 'none') continue; const r = c.getBoundingClientRect(); if (x >= r.left && x <= r.right && y >= r.top - 10 && y <= r.bottom + 10) { cont = c; break; } }
+  if (!cont) return;
+  const horiz = cont.id === 'maintabs', items = itemsOf(cont).filter(el => el !== it);
+  let before = null, hit = null;
+  for (const el of items) { const r = el.getBoundingClientRect(); if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) { hit = el; break; } }
+  if (hit) {
+    const r = hit.getBoundingClientRect(), after = horiz ? x > r.left + r.width / 2 : y > r.top + r.height / 2;
+    before = after ? items[items.indexOf(hit) + 1] || null : hit;
+  } else {
+    before = items.find(el => y < el.getBoundingClientRect().bottom) || null;
+  }
+  if (it.parentElement === cont && (before ? it.nextElementSibling === before : it === itemsOf(cont).slice(-1)[0] && it.nextElementSibling === null)) return;
+  const all = conts.flatMap(itemsOf), old = new Map(all.map(el => [el, el.getBoundingClientRect()]));
+  cont.insertBefore(it, before);
+  if (animOn) all.forEach(el => {
+    if (el === it) return; const a = old.get(el), b = el.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top;
+    if ((dx || dy) && el.animate) el.animate([{translate: dx + 'px ' + dy + 'px'}, {translate: '0 0'}], {duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)'});
+  });
+}
+function endDrag(save) {
+  cancelAnimationFrame(dragRaf);
+  if (ghost) { ghost.remove(); ghost = null; }
+  if (drag) {
+    drag.it.classList.remove('dragging');
+    if (drag.on && save) { saveLayout(); posInd(); }
+  }
+  drag = null;
+}
+
+// ===== Ngôn ngữ (vi / en) =====
+var langPref = 'vi', langCur = 'vi';
+const EN_RAW = [["🎙️ Máy đo Decibel", "🎙️ Decibel Meter"], ["🎙️ Bật micro", "🎙️ Turn on mic"], ["🎧 Giả lập âm thanh", "🎧 Simulate audio"], ["Nguồn: chưa bật", "Source: not on"], ["Tải", "Load"], ["📁 Chọn file nhạc từ máy", "📁 Choose a music file from device"], ["Khi chọn xong, micro sẽ tự tắt và máy đo sẽ tính dB của nhạc đang phát. URL phải cho phép CORS, nếu không hãy tải file về rồi chọn file.", "When you pick one, the mic switches off and the meter measures the music being played. The URL must allow CORS; otherwise download the file and pick it."], ["▶ Phát", "▶ Play"], ["Âm lượng giả lập", "Simulated volume"], ["Lặp lại", "Repeat"], ["Phát ra loa", "Play through speaker"], ["Âm lượng giả lập nhân trực tiếp vào tín hiệu nên làm thay đổi mức dB đo được (100% = nguyên bản, 200% ≈ +6 dB).", "Simulated volume multiplies the signal directly, so it changes the measured dB level (100% = original, 200% ≈ +6 dB)."], ["⏹ Dừng giả lập", "⏹ Stop simulation"], ["📏 Đo thường", "📏 Normal"], ["🗣️ Luyện đọc to", "🗣️ Read aloud"], ["⚙️ Hiệu chỉnh", "⚙️ Calibration"], ["Nhấn \"Bật micro\" để đo", "Press \"Turn on mic\" to measure"], ["Đọc to nhất có thể!", "Read as loud as you can!"], ["Đỉnh hiện tại", "Current peak"], ["Kỷ lục", "Record"], ["Đặt lại đỉnh", "Reset peak"], ["👁️ Xem trước tab Luyện đọc to", "👁️ Read-aloud tab preview"], ["Đo thường", "Normal"], ["Ngưỡng", "Threshold"], ["Trạng thái", "Status"], ["Thanh dưới: mức đo thường (0–150), vạch trắng là ngưỡng tiếng nói. Bật micro để xem trước.", "Bar below: normal level (0–150), the white mark is the speech threshold. Turn on the mic to preview."], ["Thấp nhất", "Minimum"], ["Trung bình", "Average"], ["Cao nhất", "Maximum"], ["Đặt lại thống kê", "Reset stats"], ["⚙️ Thiết lập", "⚙️ Setup"], ["Các bước 01–07: bật micro, chong chóng, độ nhạy, vòng quay, quà.", "Steps 01–07: mic, pinwheel, sensitivity, wheel, gifts."], ["🎐 Chong chóng", "🎐 Pinwheel"], ["Âm thanh vào", "Sound in"], ["Tốc độ (vòng/giây)", "Speed (turns/second)"], ["🧪 Kiểm tra chong chóng", "🧪 Test pinwheel"], ["🎡 Vòng quay may mắn dB", "🎡 Lucky dB wheel"], ["Quay để nhận mục tiêu dB, rồi đọc to vượt mục tiêu!", "Spin to get a dB target, then read louder than the target!"], ["Điểm", "Points"], ["Chuỗi thắng", "Win streak"], ["🎡 Quay", "🎡 Spin"], ["Bỏ qua mục tiêu", "Skip target"], ["🎁 Đổi quà bằng điểm", "🎁 Redeem gifts with points"], ["Điểm hiện có", "Current points"], ["Số quà đã đổi", "Gifts redeemed"], ["Đổi", "Redeem"], ["🧾 Lịch sử đổi quà", "🧾 Redemption history"], ["Chưa đổi quà nào.", "No gifts redeemed yet."], ["↺ Đặt điểm và lịch sử về 0", "↺ Reset points and history to 0"], ["📖 Hướng dẫn sử dụng", "📖 User guide"], ["Cách dùng từng tab, giả lập âm thanh, chong chóng, vòng quay và các cài đặt.", "How to use each tab, audio simulation, pinwheel, wheel and the settings."], ["Mở hướng dẫn sử dụng", "Open the user guide"], ["⚖️ So sánh Đo thường và Luyện đọc to", "⚖️ Compare Normal and Read aloud"], ["Luyện đọc to", "Read aloud"], ["Lệch", "Offset"], ["Đỉnh thường", "Normal peak"], ["Đỉnh luyện đọc", "Read-aloud peak"], ["Lệch đỉnh", "Peak offset"], ["Lệch = Luyện đọc to − Đo thường (dB). Lệch dương nghĩa là chế độ luyện đọc to đang hiện cao hơn.", "Offset = Read aloud − Normal (dB). A positive offset means the read-aloud mode shows a higher value."], ["Hiệu chỉnh độ lệch (dB)", "Offset calibration (dB)"], ["Về 0", "To 0"], ["Trình duyệt không đo được áp suất âm thanh thực, nên giá trị chỉ là ước lượng từ micro thiết bị. So với một máy đo chuẩn rồi chỉnh thanh trượt cho khớp. Mức bass/mid/treble tính gần đúng từ phổ tần số.", "The browser cannot measure real sound pressure, so the value is only an estimate from the device microphone. Compare with a reference meter and adjust the slider until they match. Bass/mid/treble levels are approximated from the frequency spectrum."], ["🔇 Ngưỡng tiếng nói (tab Luyện đọc to)", "🔇 Speech threshold (Read-aloud tab)"], ["Dưới mức này thì hiện 0 dB", "Below this level show 0 dB"], ["Ngưỡng tính theo mức đo thường (đã gồm hiệu chỉnh độ lệch). Khi không có tiếng nói, tab Luyện đọc to về 0. Nếu im lặng mà vẫn hiện số thì tăng ngưỡng; nếu nói nhỏ bị về 0 thì giảm ngưỡng.", "The threshold is based on the normal level (including the offset calibration). With no speech the Read-aloud tab shows 0. If it shows a number in silence, raise the threshold; if quiet speech drops to 0, lower it."], ["⚙️ Độ dễ đạt 100 dB", "⚙️ How easily 100 dB is reached"], ["Hệ số tăng (LOUD_GAIN)", "Boost factor (LOUD_GAIN)"], ["Bắt đầu tăng từ (LOUD_START)", "Start boosting from (LOUD_START)"], ["🔤 Font chữ", "🔤 Font"], ["Mặc định hệ thống", "System default"], ["Georgia (có chân)", "Georgia (serif)"], ["Times New Roman (có chân)", "Times New Roman (serif)"], ["Đơn cách hiện đại", "Modern monospace"], ["Courier New (đơn cách)", "Courier New (monospace)"], ["Hoặc gõ tên font đã cài trên máy", "Or type the name of a font installed on your device"], ["📁 Tải font từ file (.ttf .otf .woff .woff2)", "📁 Load font from file (.ttf .otf .woff .woff2)"], ["Cỡ chữ", "Text size"], ["Xem thử", "Preview"], ["Máy đo Decibel 91.0 dB — Aa Ăă Ơơ", "Decibel Meter 91.0 dB — Aa Ăă Ơơ"], ["Gõ tên font phải là font đã cài trên thiết bị. Nếu không, hãy tải font từ file (tối đa 10 MB, được lưu trong trình duyệt).", "The font name you type must be installed on the device. Otherwise load a font from a file (up to 10 MB, saved in the browser)."], ["🎨 Giao diện", "🎨 Appearance"], ["💻 Theo hệ thống", "💻 Follow system"], ["☀️ Sáng", "☀️ Light"], ["🌙 Tối", "🌙 Dark"], ["Màu giao diện", "Colour scheme"], ["Mặc định", "Default"], ["🌐 Ngôn ngữ", "🌐 Language"], ["Tự động (theo trình duyệt)", "Automatic (follow browser)"], ["Liquid Glass (kính lỏng, kiểu iOS 26)", "Liquid Glass (frosted glass, iOS 26 style)"], ["Độ mờ kính", "Glass blur"], ["Nền kính mờ trong suốt, vệt sáng chạy theo ngón tay/chuột, nút tab trượt kiểu giọt nước. Máy yếu bị giật thì tắt hoặc giảm độ mờ.", "Translucent frosted glass, a light streak that follows your finger/mouse, and tab buttons that slide like a water drop. Turn it off or lower the blur if the device is slow."], ["✋ Sắp xếp thẻ & tab (kéo thả)", "✋ Rearrange cards & tabs (drag and drop)"], ["Hoặc nhấn giữ khoảng nửa giây vào một thẻ/tab bất kỳ. Khi các thẻ rung lên thì kéo sang chỗ khác (kể cả từ cột trái sang cột phải); chạm tab để xem tab khác. Bấm “Xong” để lưu.", "Or hold any card/tab for about half a second. When the cards wiggle, drag one elsewhere (even from the left column to the right); tap a tab to view another tab. Press “Done” to save."], ["Hiện biểu tượng (emoji)", "Show icons (emoji)"], ["Tắt thì toàn bộ biểu tượng emoji được ẩn, chỉ còn chữ.", "Turning it off hides all emoji icons, leaving only text."], ["Hiệu ứng chuyển động (animation)", "Motion effects (animation)"], ["Gồm hiệu ứng hiện thẻ, chuyển tab, ngăn kéo, nhấp nháy khi quá to và pháo giấy khi thắng. Chong chóng và vòng quay vẫn quay bình thường.", "Includes cards appearing, tab switching, the drawer, flashing when too loud and confetti on a win. The pinwheel and the wheel still spin normally."], ["🖼️ Ảnh nền", "🖼️ Background image"], ["Dùng ảnh làm nền giao diện. Nên bật Liquid Glass để các thẻ trong suốt nhìn thấy ảnh.", "Use a picture as the interface background. Turn on Liquid Glass so the translucent cards show the picture."], ["Không", "None"], ["Hoàng hôn", "Sunset"], ["Đại dương", "Ocean"], ["Rừng xanh", "Green forest"], ["Đêm sao", "Starry night"], ["📁 Chọn ảnh từ máy", "📁 Choose a picture from device"], ["Độ phủ làm dịu ảnh", "Tint to soften the picture"], ["Làm mờ ảnh", "Blur the picture"], ["🏷️ Nhãn mức dB", "🏷️ dB level labels"], ["Sửa lời hiện dưới đồng hồ theo từng mức. Mỗi dòng là “dưới X dB thì hiện nhãn này”; dòng cuối áp dụng cho phần còn lại. Mốc phải tăng dần.", "Edit the text shown under the gauge for each level. Each line means “below X dB show this label”; the last line applies to everything above. Thresholds must increase."], ["Luyện đọc to (0–100 dB)", "Read aloud (0–100 dB)"], ["dưới (dB)", "below (dB)"], ["còn lại", "rest"], ["Đo thường (0–150 dB)", "Normal (0–150 dB)"], ["↺ Nhãn mặc định", "↺ Default labels"], ["💾 Lưu cài đặt", "💾 Save settings"], ["Độ lệch hiệu chỉnh, ngưỡng tiếng nói, hệ số tăng, điểm bắt đầu tăng và giao diện được lưu tự động trong trình duyệt này và tự áp dụng ở lần mở sau.", "The offset calibration, speech threshold, boost factor, boost start point and appearance are saved automatically in this browser and applied the next time you open the page."], ["Cài đặt được lưu tự động", "Settings are saved automatically"], ["↺ Khôi phục mặc định", "↺ Restore defaults"], ["⚙️ Thiết lập · các bước 01–07", "⚙️ Setup · steps 01–07"], ["Đóng ✕", "Close ✕"], ["Bật micro", "Turn on mic"], ["Bật micro (hoặc dùng \"Giả lập âm thanh\" ở thẻ nguồn) để máy đo nhận được âm thanh. Trình duyệt sẽ hỏi quyền micro, hãy chọn Cho phép.", "Turn on the mic (or use \"Simulate audio\" in the source card) so the meter receives sound. The browser will ask for microphone access; choose Allow."], ["Thiết lập chong chóng", "Pinwheel setup"], ["Chọn số cánh và tốc độ quay tối đa (vòng/giây) của chong chóng. Chong chóng quay nhanh hay chậm tùy bạn đọc to hay nhỏ.", "Choose the number of blades and the maximum spin speed (turns/second) of the pinwheel. The pinwheel spins fast or slow depending on how loud you read."], ["Số cánh", "Blades"], ["Tốc độ tối đa (vòng/giây)", "Maximum speed (turns/second)"], ["Thu thập chong chóng", "Collect pinwheel turns"], ["Mỗi vòng chong chóng quay được cộng dồn vào \"Đã thu thập\". Đủ số vòng quy định sẽ đổi thành 1 lượt quay cho Vòng quay may mắn (nếu bạn bật yêu cầu lượt quay ở bước 05).", "Each turn the pinwheel makes is added to \"Collected\". Enough turns convert into 1 spin for the Lucky wheel (if you turn on the spin requirement in step 05)."], ["Đã thu thập", "Collected"], ["Lượt quay", "Spins"], ["Vòng / lượt", "Turns / spin"], ["Số vòng đổi 1 lượt quay", "Turns for 1 spin"], ["↺ Đặt lại thu thập", "↺ Reset collection"], ["Điều chỉnh độ nhạy", "Adjust sensitivity"], ["Độ nhạy cao: chong chóng quay ngay cả khi âm thanh nhỏ. Độ nhạy thấp: phải đọc rất to mới quay. Ngưỡng quay (dB) hiển thị bên cạnh.", "High sensitivity: the pinwheel spins even with quiet sound. Low sensitivity: you must read very loud for it to spin. The spin threshold (dB) is shown next to it."], ["Độ nhạy", "Sensitivity"], ["Thiết lập vòng quay", "Wheel setup"], ["Chia làm 2 phần: 01 là danh sách mục tiêu dB, 02 là các tùy chọn nâng cao (nội dung, màu, phong cách, chữ, tốc độ quay).", "Split in 2 parts: 01 is the list of dB targets, 02 is the advanced options (content, colours, style, text, spin time)."], ["Mục tiêu dB", "dB targets"], ["Danh sách mục tiêu dB trên vòng quay (2–12 số, từ 10 đến 100, cách nhau bằng dấu phẩy). Bật ô bên dưới nếu muốn phải có lượt quay từ chong chóng mới được quay. Danh sách này dùng khi nội dung vòng quay ở chế độ \"Mục tiêu dB\".", "The list of dB targets on the wheel (2–12 numbers from 10 to 100, separated by commas). Turn on the box below if a pinwheel spin must be earned before spinning. This list is used when the wheel content is in \"dB targets\" mode."], ["Cần lượt quay từ chong chóng mới được quay", "A pinwheel spin is required to spin"], ["Nâng cao", "Advanced"], ["Chế độ \"Tùy chỉnh\": vòng quay không cần là dB, mỗi dòng là một ô (nhãn tự đặt). Thêm \"| 70\" sau nhãn nếu muốn ô đó là thử thách đọc to ≥ 70 dB, không thêm thì chỉ hiện kết quả. Ngoài ra bạn chỉnh được màu, phong cách, màu và cỡ chữ, chữ ở tâm và thời gian quay.", "\"Custom\" mode: the wheel does not have to be dB, each line is a slice (your own label). Add \"| 70\" after a label if the slice is a read-aloud challenge ≥ 70 dB; without it only the result is shown. You can also adjust colours, style, text colour and size, centre text and spin time."], ["Nội dung vòng quay", "Wheel content"], ["Mục tiêu dB (theo danh sách 01)", "dB targets (from list 01)"], ["Tùy chỉnh (tự đặt nhãn)", "Custom (your own labels)"], ["Bảng màu", "Colour palette"], ["Cầu vồng (mặc định)", "Rainbow (default)"], ["Tông lạnh", "Cool tones"], ["Tông nóng", "Warm tones"], ["Đơn sắc xanh", "Mono blue"], ["Đen trắng", "Black and white"], ["Tự chọn 2 màu", "Custom 2 colours"], ["Phong cách", "Style"], ["Cổ điển (có viền)", "Classic (with outline)"], ["Phẳng (không viền)", "Flat (no outline)"], ["Viền đèn (chấm sáng)", "Light border (glowing dots)"], ["Bóng đổ (gradient)", "Shadow (gradient)"], ["Màu chữ", "Text colour"], ["Tự động (theo màu nền)", "Automatic (based on background)"], ["Trắng", "White"], ["Đen", "Black"], ["Cỡ chữ trên vòng quay", "Text size on the wheel"], ["Chữ ở tâm (tối đa 4 ký tự)", "Centre text (max 4 characters)"], ["Thời gian quay (giây)", "Spin time (seconds)"], ["Thiết lập quà", "Gift setup"], ["Mỗi dòng là một món quà theo dạng \"Tên quà | số điểm\" (tối đa 20 món, điểm từ 1 đến 99999). Điểm kiếm được từ vòng quay may mắn và được đổi ở thẻ \"Đổi quà bằng điểm\".", "Each line is one gift in the form \"Gift name | points\" (max 20 gifts, points from 1 to 99999). Points are earned from the Lucky wheel and redeemed in the \"Redeem gifts with points\" card."], ["Chọn các mục muốn đặt lại về mặc định.", "Choose the items you want to reset to default."], ["Độ lệch hiệu chỉnh", "Offset calibration"], ["Ngưỡng tiếng nói", "Speech threshold"], ["Độ dễ đạt 100 dB", "How easily 100 dB is reached"], ["Nhãn mức dB", "dB level labels"], ["Font chữ", "Font"], ["Giao diện (màu, biểu tượng, hiệu ứng, kính)", "Appearance (colours, icons, effects, glass)"], ["Ảnh nền", "Background image"], ["Ngôn ngữ", "Language"], ["Chong chóng (bước 02)", "Pinwheel (step 02)"], ["Độ nhạy và thu thập (bước 03–04)", "Sensitivity and collection (steps 03–04)"], ["Mục tiêu dB (bước 05.01)", "dB targets (step 05.01)"], ["Vòng quay nâng cao (bước 05.02)", "Advanced wheel (step 05.02)"], ["Quà đổi điểm (bước 06)", "Gift redemption (step 06)"], ["Bố cục (vị trí thẻ và tab)", "Layout (position of cards and tabs)"], ["Điểm, lịch sử đổi quà và vòng chong chóng đã thu thập", "Points, redemption history and collected pinwheel turns"], ["Lưu thay đổi này", "Save this change"], ["Bỏ chọn: chỉ xem thử mặc định, tải lại trang sẽ trở về cài đặt đã lưu trước đó.", "Untick: only preview the defaults; reloading the page returns to the previously saved settings."], ["Chọn tất cả", "Select all"], ["Bỏ chọn", "Select none"], ["Đặt lại", "Reset"], ["✋ Kéo thẻ / tab để sắp xếp", "✋ Drag cards / tabs to rearrange"], ["Xong", "Done"], ["↺ Ban đầu", "↺ Original"], ["Toàn màn hình", "Fullscreen"], ["Dán URL nhạc (mp3, wav, ogg...)", "Paste a music URL (mp3, wav, ogg...)"], ["Đặt lại mục này về mặc định", "Reset this item to default"], ["Tím nho", "Grape purple"], ["Hồng kẹo", "Candy pink"], ["Đơn sắc", "Mono"], ["Tự chọn", "Custom"], ["Thông tin", "Information"], ["Mỗi dòng là một ô. VD: Hát 1 bài | 70", "Each line is a slice. E.g.: Sing 1 song | 70"], ["VD: Ly trà sữa | 150", "E.g.: Bubble tea | 150"], ["Rất yên tĩnh (thì thầm, phòng thu)", "Very quiet (whisper, studio)"], ["Yên tĩnh (thư viện, phòng ngủ)", "Quiet (library, bedroom)"], ["Bình thường (nói chuyện, văn phòng)", "Normal (conversation, office)"], ["Ồn (đường phố, máy hút bụi)", "Loud (street, vacuum cleaner)"], ["Rất ồn (xe máy, máy xay) — hại tai nếu lâu", "Very loud (motorbike, blender) — harms hearing if prolonged"], ["Nguy hiểm (hòa nhạc, còi xe)", "Dangerous (concert, car horn)"], ["Đau tai (máy bay cất cánh gần)", "Painful (jet taking off nearby)"], ["Cực kỳ nguy hiểm (tiếng nổ, súng)", "Extremely dangerous (explosion, gunshot)"], ["Nhỏ quá, to lên nào!", "Too quiet, speak up!"], ["To lên chút nào!", "A bit louder!"], ["Khá to. To lên chút nữa đi!", "Fairly loud. A little louder!"], ["To lắm! To tiếp đi!", "Loud! Keep going louder!"], ["Rất to! Cố thêm chút nữa!", "Very loud! Just a bit more!"], ["Mức này rất to. Cố giữ vững nhé!", "This level is very loud. Keep it up!"], ["Nguồn: 🎙️ Micro (đang đo)", "Source: 🎙️ Microphone (measuring)"], ["Nguồn: 🎧 Giả lập (micro đã tắt)", "Source: 🎧 Simulation (mic is off)"], ["Nguồn: chưa bật", "Source: not on"], ["Nhấn ▶ để phát.", "Press ▶ to play."], ["❚❚ Tạm dừng", "❚❚ Pause"], ["⏹ Tắt micro", "⏹ Turn off mic"], ["Hãy bật micro hoặc giả lập âm thanh trước!", "Turn on the mic or simulate audio first!"], ["Hãy nhập URL nhạc.", "Enter a music URL."], ["Không truy cập được micro. Hãy cho phép quyền micro (cần https hoặc localhost).", "Cannot access the microphone. Allow microphone permission (requires https or localhost)."], ["Không tải được URL (sai địa chỉ hoặc máy chủ không cho phép CORS). Hãy tải file về rồi chọn file.", "Could not load the URL (wrong address or the server does not allow CORS). Download the file and pick it instead."], ["Không đọc được file này (không phải âm thanh được hỗ trợ).", "Cannot read this file (not a supported audio format)."], ["Không đọc được file font này.", "Cannot read this font file."], ["Font đang dùng được nhưng trình duyệt không cho lưu, lần sau cần tải lại.", "The font works but the browser does not allow saving it; you will need to load it again next time."], ["đang tải font...", "loading font..."], ["Trình duyệt không cho lưu cài đặt", "The browser does not allow saving settings"], ["Trình duyệt không cho lưu ảnh, lần sau cần chọn lại.", "The browser does not allow saving the picture; you will need to pick it again next time."], ["Đây không phải file ảnh.", "This is not an image file."], ["Không đọc được ảnh này.", "Cannot read this picture."], ["Ảnh của bạn", "Your picture"], ["Ảnh quá lớn (tối đa 25 MB).", "Picture too large (max 25 MB)."], ["✓ Đã lưu tự động", "✓ Saved automatically"], ["↺ Đã khôi phục mặc định", "↺ Defaults restored"], ["↺ Đã đặt lại (chưa lưu, chỉ xem thử)", "↺ Reset (not saved, preview only)"], ["Hãy chọn ít nhất một mục.", "Select at least one item."], ["Nhãn không được để trống.", "The label cannot be empty."], ["Nhập số cho mốc dB.", "Enter a number for the dB threshold."], ["Mốc dB phải lớn hơn dòng trên và nhỏ hơn dòng dưới.", "The dB threshold must be greater than the line above and less than the line below."], ["Đang quay...", "Spinning..."], ["Đã bỏ qua. Chuỗi thắng về 0. Quay lại nhé!", "Skipped. Win streak reset to 0. Spin again!"], ["Bấm lần nữa để xác nhận xóa điểm và lịch sử", "Press again to confirm clearing points and history"], ["Có dòng bị thiếu nhãn.", "A line is missing its label."], ["Có dòng bị thiếu tên quà.", "A line is missing its gift name."], ["Danh sách không hợp lệ: cần 2–12 số từ 10 đến 100, cách nhau bằng dấu phẩy.", "Invalid list: need 2–12 numbers from 10 to 100, separated by commas."], ["⚠️ Chong chóng không quay: hãy tăng độ nhạy ở bước 04.", "⚠️ The pinwheel is not spinning: raise the sensitivity in step 04."], ["🔇 Im lặng", "🔇 Silent"], ["🗣️ Có tiếng", "🗣️ Speech"], ["🧪 Đang kiểm tra: mô phỏng âm thanh 0 → 100 → 0 dB...", "🧪 Testing: simulating sound 0 → 100 → 0 dB..."], ["Máy đo Decibel", "Decibel Meter"], [" điểm). Còn ", " pts). ", 1], [" điểm.", " pts left.", 1], [" điểm. Quay tiếp nào!", " points. Spin again!", 1], [" điểm)", " pts)", 1], [" điểm", " pts", 1], [" · còn thiếu ", " · need ", 1], [" · đủ điểm", " · enough points", 1], ["✅ Đã đổi \"", "✅ Redeemed \"", 1], ["🎉 Đạt ", "🎉 Reached ", 1], ["🎉 Kết quả: ", "🎉 Result: ", 1], ["🎐 Chưa có lượt quay. Hãy đọc to để quay chong chóng đủ ", "🎐 No spins yet. Read aloud to spin the pinwheel for ", 1], [" vòng!", " turns!", 1], ["đọc to ≥ ", "read aloud ≥ ", 1], ["✅ Chong chóng hoạt động tốt (tối đa ", "✅ The pinwheel works well (max ", 1], [" vòng/giây, quay khi ≥ ", " turns/s, spins at ≥ ", 1], ["% · quay khi ≥ ", "% · spins at ≥ ", 1], ["Tab Đo thường cần 100 dB mới đạt 100; ở đây chỉ cần khoảng ", "The normal tab needs 100 dB to reach 100; here only about ", 1], [" dB (đo thường) là đạt 100 dB.", " dB (normal tab) is enough to reach 100 dB.", 1], ["Dòng \"", "Line \"", 1], ["\" thiếu dấu | và số điểm.", "\" is missing \"|\" and a point value.", 1], ["Điểm của \"", "Points for \"", 1], ["\" phải từ 1 đến 99999.", "\" must be from 1 to 99999.", 1], ["Cần 1–20 món quà (hiện có ", "Need 1–20 gifts (currently ", 1], ["Cần 2–12 dòng (hiện có ", "Need 2–12 lines (currently ", 1], ["Số dB sau dấu | phải từ 10 đến 100 (dòng \"", "The dB after \"|\" must be 10 to 100 (line \"", 1], ["File font quá lớn (", "Font file too large (", 1], [" MB). Tối đa 10 MB.", " MB). Max 10 MB.", 1], ["↺ Đã đặt lại: ", "↺ Reset: ", 1], ["Chống bấm nhầm (nhấn giữ, bôi đen chữ)", "Prevent accidental taps (long-press, text selection)"], ["Chặn menu chuột phải/nhấn giữ và việc tự bôi đen chữ khi chạm hoặc kéo trên màn hình. Ô nhập chữ và phần hướng dẫn vẫn chọn/sao chép được.", "Blocks the right-click/long-press menu and accidental text selection when touching or dragging on the screen. Text boxes and the guide can still be selected/copied."], ["Số vòng đã thu thập nay nằm ở thẻ riêng ngoài trang, không cần mở Thiết lập.", "The collected turns now have their own card on the page, so you do not need to open Setup."], ["Đến thẻ Thu thập chong chóng", "Go to the Pinwheel collection card"], ["🧺 Thu thập chong chóng", "🧺 Pinwheel collection"], ["Thu thập chong chóng", "Pinwheel collection"], ["Độ nhạy (bước 04)", "Sensitivity (step 04)"], ["Thiết lập thời gian", "Time setup"], ["Đặt thời gian đếm ngược cho mỗi lượt luyện đọc (mặc định 10 phút). Chỉnh được cả phút và giây. Số đếm nằm ở thẻ \"Thời gian\" ngoài trang, bấm Bắt đầu ở đó để chạy.", "Set the countdown for each read-aloud session (default 10 minutes). You can adjust both minutes and seconds. The counter is in the \"Timer\" card on the page; press Start there to run it."], ["⏱️ Thời gian", "⏱️ Timer"], ["Còn lại", "Remaining"], ["Đã đặt", "Set to"], ["Phút", "Minutes"], ["Giây", "Seconds"], ["▶ Bắt đầu", "▶ Start"], ["⏰ Hết giờ!", "⏰ Time's up!"], ["Thời gian phải ít nhất 1 giây.", "The time must be at least 1 second."], ["Thời gian (bước 07)", "Time (step 07)"], ["Mức âm thanh Đo thường", "Normal level"], ["Mức âm thanh Luyện đọc to", "Read-aloud level"], ["Trạng thái cũ", "Old state"], ["Trạng thái mới", "New state"], ["Bảng trạng thái", "Status panel"], ["Bảng trạng thái (bước 08)", "Status panel (step 08)"], ["Hiện bảng trạng thái", "Show the status panel"], ["Độ hiện (100% = rõ hẳn)", "Visibility (100% = fully opaque)"], ["Ô bóng mờ ở góc dưới bên trái luôn hiện mức âm thanh của hai tab và tốc độ thay đổi dB (none = gần như đứng yên, slow = chậm, medium = vừa, fast = nhanh; cũ là mức trước khi đổi, mới là mức hiện tại). Tắt hoặc chỉnh độ mờ ở đây.", "The translucent box in the bottom-left corner always shows the sound level of both tabs and how fast the dB level is changing (none = nearly steady, slow, medium, fast; old is the level before the last change, new is the current level). Turn it off or adjust its visibility here."], ["📟 Bảng trạng thái", "📟 Status panel"], ["Ô bóng mờ ở góc dưới bên trái luôn hiện mức âm thanh của hai tab và tốc độ thay đổi dB (none = gần như đứng yên, slow = chậm, medium = vừa, fast = nhanh; cũ là mức trước khi đổi, mới là mức hiện tại). Tắt hoặc chỉnh độ hiện ở đây.", "The translucent box in the bottom-left corner always shows the sound level of both tabs and how fast the dB level is changing (none = nearly steady, slow, medium, fast; old is the level before the last change, new is the current level). Turn it off or adjust its visibility here."], ["🎛️ Âm tự tạo (chỉnh dB và Hz)", "🎛️ Generated tone (adjust dB and Hz)"], ["Tần số (Hz)", "Frequency (Hz)"], ["Mức dB đo thường", "Normal-tab dB level"], ["Phát ra loa (âm nhỏ, an toàn cho tai)", "Play through speaker (quiet, ear-safe)"], ["▶ Phát âm tự tạo", "▶ Play generated tone"], ["⏹ Dừng âm tự tạo", "⏹ Stop generated tone"], ["Tối đa khoảng ", "Maximum about ", 1], [" dB với hiệu chỉnh hiện tại.", " dB with the current calibration.", 1], [" Mức bạn chọn vượt quá nên sẽ bị cắt ở mức tối đa.", " The level you chose is too high, so it will be capped at the maximum.", 1], ["Số khung hình mỗi giây (fps)", "Frames per second (fps)"], ["⏱️ FPS", "⏱️ FPS"], ["Hiện số fps cạnh nút toàn màn hình", "Show the fps counter next to the fullscreen button"], ["Hiện thêm FPS cao nhất đã đạt", "Also show the highest FPS reached"], ["Xóa số cao nhất", "Clear the highest value"], ["Đếm FPS mỗi", "Measure FPS every"], ["0,5 giây", "0.5 seconds"], ["1 giây", "1 second"], ["2 giây", "2 seconds"], ["Đếm tối đa FPS (giới hạn tốc độ khung hình)", "Max FPS (frame rate limit)"], ["Không giới hạn", "Unlimited"], ["Giới hạn FPS giúp tiết kiệm pin và đỡ giật trên máy yếu: đồng hồ, chong chóng, vòng quay sẽ cập nhật ít hơn nhưng vẫn đo đúng dB. Khi đặt giới hạn, thanh và đồng hồ đo cũng bỏ hiệu ứng làm mượt để nhìn thấy đúng tốc độ khung hình. Hiệu ứng CSS khác (kính, chuyển tab) không bị giới hạn.", "Limiting FPS saves battery and reduces stutter on weak devices: the gauge, pinwheel and wheel update less often but dB is still measured correctly. When a limit is set, the bars and gauge also drop their smoothing effect so you see the real frame rate. Other CSS effects (glass, tab switching) are not limited."], [" · max ", " · max ", 1]];
+const GIMG = {"start": "<svg viewBox=\"0 0 320 130\" class=\"gimg\" role=\"img\" aria-hidden=\"true\" font-family=\"system-ui,sans-serif\"><rect x=\"120\" y=\"10\" width=\"80\" height=\"110\" rx=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" opacity=\".6\"/><circle cx=\"160\" cy=\"65\" r=\"24\" fill=\"#22c55e\"/><rect x=\"154\" y=\"52\" width=\"12\" height=\"20\" rx=\"6\" fill=\"#fff\"/><path d=\"M148 68a12 12 0 0 0 24 0M160 80v6\" stroke=\"#fff\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M214 52q12 14 0 28M228 42q20 24 0 48M242 32q28 34 0 68\" stroke=\"var(--c2)\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M106 52q-12 14 0 28M92 42q-20 24 0 48M78 32q-28 34 0 68\" stroke=\"var(--c2)\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/></svg>", "normal": "<svg viewBox=\"0 0 320 130\" class=\"gimg\" role=\"img\" aria-hidden=\"true\" font-family=\"system-ui,sans-serif\"><path d=\"M38.0 105.0A62 62 0 0 1 162.0 105.0\" fill=\"none\" stroke=\"currentColor\" opacity=\".2\" stroke-width=\"13\" stroke-linecap=\"round\"/><path d=\"M38.0 105.0A62 62 0 0 1 131.0 51.3\" fill=\"none\" stroke=\"var(--c1)\" stroke-width=\"13\" stroke-linecap=\"round\"/><text x=\"100\" y=\"100\" font-size=\"26\" font-weight=\"700\" text-anchor=\"middle\" fill=\"currentColor\">72.4</text><text x=\"100\" y=\"118\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\" opacity=\".6\">dB</text><rect x=\"200\" y=\"38\" width=\"26\" height=\"62\" rx=\"5\" fill=\"#22c55e\"/><text x=\"213\" y=\"116\" font-size=\"9\" text-anchor=\"middle\" fill=\"currentColor\" opacity=\".7\">LOW</text><rect x=\"236\" y=\"56\" width=\"26\" height=\"44\" rx=\"5\" fill=\"#f59e0b\"/><text x=\"249\" y=\"116\" font-size=\"9\" text-anchor=\"middle\" fill=\"currentColor\" opacity=\".7\">MID</text><rect x=\"272\" y=\"74\" width=\"26\" height=\"26\" rx=\"5\" fill=\"#ef4444\"/><text x=\"285\" y=\"116\" font-size=\"9\" text-anchor=\"middle\" fill=\"currentColor\" opacity=\".7\">HIGH</text></svg>", "read": "<svg viewBox=\"0 0 320 130\" class=\"gimg\" role=\"img\" aria-hidden=\"true\" font-family=\"system-ui,sans-serif\"><g transform=\"translate(70 65)\"><path d=\"M0 0L0 -40L30.6 -25.7Z\" fill=\"#ef4444\" transform=\"rotate(0)\"/><path d=\"M0 0L0 -40L30.6 -25.7Z\" fill=\"#f59e0b\" transform=\"rotate(60)\"/><path d=\"M0 0L0 -40L30.6 -25.7Z\" fill=\"#22c55e\" transform=\"rotate(120)\"/><path d=\"M0 0L0 -40L30.6 -25.7Z\" fill=\"#3b82f6\" transform=\"rotate(180)\"/><path d=\"M0 0L0 -40L30.6 -25.7Z\" fill=\"#a855f7\" transform=\"rotate(240)\"/><path d=\"M0 0L0 -40L30.6 -25.7Z\" fill=\"#ec4899\" transform=\"rotate(300)\"/><circle r=\"4\" fill=\"#fff\"/></g><path d=\"M70 105v20\" stroke=\"currentColor\" stroke-width=\"3\" opacity=\".5\"/><path d=\"M250 65L250.0 15.0A50 50 0 0 1 293.3 40.0Z\" fill=\"#ef4444\"/><path d=\"M250 65L293.3 40.0A50 50 0 0 1 293.3 90.0Z\" fill=\"#f59e0b\"/><path d=\"M250 65L293.3 90.0A50 50 0 0 1 250.0 115.0Z\" fill=\"#22c55e\"/><path d=\"M250 65L250.0 115.0A50 50 0 0 1 206.7 90.0Z\" fill=\"#3b82f6\"/><path d=\"M250 65L206.7 90.0A50 50 0 0 1 206.7 40.0Z\" fill=\"#a855f7\"/><path d=\"M250 65L206.7 40.0A50 50 0 0 1 250.0 15.0Z\" fill=\"#ec4899\"/><circle cx=\"250\" cy=\"65\" r=\"9\" fill=\"#fff\"/><path d=\"M244 8l6 12 6-12z\" fill=\"currentColor\"/></svg>", "setup": "<svg viewBox=\"0 0 320 130\" class=\"gimg\" role=\"img\" aria-hidden=\"true\" font-family=\"system-ui,sans-serif\"><rect x=\"20\" y=\"14\" width=\"110\" height=\"102\" rx=\"10\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" opacity=\".5\"/><rect x=\"30\" y=\"26\" width=\"90\" height=\"34\" rx=\"6\" fill=\"var(--c2)\" opacity=\".5\"/><rect x=\"30\" y=\"68\" width=\"90\" height=\"12\" rx=\"6\" fill=\"currentColor\" opacity=\".25\"/><rect x=\"30\" y=\"86\" width=\"60\" height=\"12\" rx=\"6\" fill=\"currentColor\" opacity=\".25\"/><path d=\"M140 65h30m-8-8l8 8-8 8\" stroke=\"currentColor\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><rect x=\"176\" y=\"8\" width=\"136\" height=\"114\" rx=\"12\" fill=\"currentColor\" opacity=\".1\" stroke=\"currentColor\"/><circle cx=\"190\" cy=\"24\" r=\"7\" fill=\"var(--c2)\"/><text x=\"190\" y=\"27\" font-size=\"8\" text-anchor=\"middle\" fill=\"#fff\" font-weight=\"700\">01</text><rect x=\"204\" y=\"20\" width=\"70\" height=\"8\" rx=\"4\" fill=\"currentColor\" opacity=\".3\"/><circle cx=\"190\" cy=\"41\" r=\"7\" fill=\"var(--c2)\"/><text x=\"190\" y=\"44\" font-size=\"8\" text-anchor=\"middle\" fill=\"#fff\" font-weight=\"700\">02</text><rect x=\"204\" y=\"37\" width=\"84\" height=\"8\" rx=\"4\" fill=\"currentColor\" opacity=\".3\"/><circle cx=\"190\" cy=\"58\" r=\"7\" fill=\"var(--c2)\"/><text x=\"190\" y=\"61\" font-size=\"8\" text-anchor=\"middle\" fill=\"#fff\" font-weight=\"700\">03</text><rect x=\"204\" y=\"54\" width=\"62\" height=\"8\" rx=\"4\" fill=\"currentColor\" opacity=\".3\"/><circle cx=\"190\" cy=\"75\" r=\"7\" fill=\"var(--c2)\"/><text x=\"190\" y=\"78\" font-size=\"8\" text-anchor=\"middle\" fill=\"#fff\" font-weight=\"700\">04</text><rect x=\"204\" y=\"71\" width=\"76\" height=\"8\" rx=\"4\" fill=\"currentColor\" opacity=\".3\"/><circle cx=\"190\" cy=\"92\" r=\"7\" fill=\"var(--c2)\"/><text x=\"190\" y=\"95\" font-size=\"8\" text-anchor=\"middle\" fill=\"#fff\" font-weight=\"700\">05</text><rect x=\"204\" y=\"88\" width=\"88\" height=\"8\" rx=\"4\" fill=\"currentColor\" opacity=\".3\"/><circle cx=\"190\" cy=\"109\" r=\"7\" fill=\"var(--c2)\"/><text x=\"190\" y=\"112\" font-size=\"8\" text-anchor=\"middle\" fill=\"#fff\" font-weight=\"700\">06</text><rect x=\"204\" y=\"105\" width=\"66\" height=\"8\" rx=\"4\" fill=\"currentColor\" opacity=\".3\"/></svg>", "sim": "<svg viewBox=\"0 0 320 130\" class=\"gimg\" role=\"img\" aria-hidden=\"true\" font-family=\"system-ui,sans-serif\"><rect x=\"30\" y=\"38\" width=\"260\" height=\"54\" rx=\"27\" fill=\"currentColor\" opacity=\".12\"/><circle cx=\"62\" cy=\"65\" r=\"18\" fill=\"var(--c2)\"/><path d=\"M57 56l16 9-16 9z\" fill=\"#fff\"/><rect x=\"92\" y=\"62\" width=\"110\" height=\"6\" rx=\"3\" fill=\"currentColor\" opacity=\".3\"/><rect x=\"92\" y=\"62\" width=\"60\" height=\"6\" rx=\"3\" fill=\"var(--c2)\"/><circle cx=\"152\" cy=\"65\" r=\"6\" fill=\"#fff\" stroke=\"currentColor\"/><path d=\"M222 58v14h8l10 8V50l-10 8z\" fill=\"currentColor\" opacity=\".7\"/><path d=\"M247 56q6 9 0 18M254 51q10 14 0 28\" stroke=\"currentColor\" stroke-width=\"2.5\" fill=\"none\" stroke-linecap=\"round\" opacity=\".7\"/></svg>", "calib": "<svg viewBox=\"0 0 320 130\" class=\"gimg\" role=\"img\" aria-hidden=\"true\" font-family=\"system-ui,sans-serif\"><rect x=\"30\" y=\"22\" width=\"260\" height=\"8\" rx=\"4\" fill=\"currentColor\" opacity=\".25\"/><circle cx=\"188\" cy=\"26\" r=\"9\" fill=\"var(--c2)\" stroke=\"#fff\" stroke-width=\"2\"/><text x=\"30\" y=\"46\" font-size=\"9\" fill=\"currentColor\" opacity=\".7\">-50</text><text x=\"160\" y=\"46\" font-size=\"9\" text-anchor=\"middle\" fill=\"currentColor\" opacity=\".7\">0</text><text x=\"290\" y=\"46\" font-size=\"9\" text-anchor=\"end\" fill=\"currentColor\" opacity=\".7\">+50</text><path d=\"M30 112q20-6 30 0t30-30t30 38t30-42t30 40t30-24t30 12t30-6\" fill=\"none\" stroke=\"var(--c1)\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M30 92h260\" stroke=\"#ef4444\" stroke-width=\"2\" stroke-dasharray=\"6 5\"/><text x=\"292\" y=\"88\" font-size=\"9\" text-anchor=\"end\" fill=\"#ef4444\">gate</text></svg>", "look": "<svg viewBox=\"0 0 320 130\" class=\"gimg\" role=\"img\" aria-hidden=\"true\" font-family=\"system-ui,sans-serif\"><circle cx=\"40\" cy=\"40\" r=\"11\" fill=\"#22c55e\"/><circle cx=\"70\" cy=\"40\" r=\"11\" fill=\"#3b82f6\"/><circle cx=\"100\" cy=\"40\" r=\"11\" fill=\"#a855f7\"/><circle cx=\"130\" cy=\"40\" r=\"11\" fill=\"#f59e0b\"/><circle cx=\"160\" cy=\"40\" r=\"11\" fill=\"#ec4899\"/><circle cx=\"190\" cy=\"40\" r=\"11\" fill=\"#06b6d4\"/><text x=\"40\" y=\"104\" font-size=\"32\" font-weight=\"700\" fill=\"currentColor\">Aa</text><rect x=\"116\" y=\"76\" width=\"64\" height=\"34\" rx=\"8\" fill=\"#f1f5f9\" stroke=\"#94a3b8\"/><circle cx=\"134\" cy=\"93\" r=\"7\" fill=\"#f59e0b\"/><rect x=\"190\" y=\"76\" width=\"64\" height=\"34\" rx=\"8\" fill=\"#1e293b\" stroke=\"#475569\"/><path d=\"M222 83a8 8 0 1 0 8 12a6 6 0 0 1-8-12z\" fill=\"#e2e8f0\"/><rect x=\"236\" y=\"14\" width=\"64\" height=\"48\" rx=\"6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/><circle cx=\"252\" cy=\"30\" r=\"5\" fill=\"#f59e0b\"/><path d=\"M238 58l18-18 12 12 8-6 22 12z\" fill=\"var(--c1)\" opacity=\".8\"/></svg>", "glass": "<svg viewBox=\"0 0 320 130\" class=\"gimg\" role=\"img\" aria-hidden=\"true\" font-family=\"system-ui,sans-serif\"><rect x=\"20\" y=\"30\" width=\"120\" height=\"70\" rx=\"14\" fill=\"var(--c2)\" opacity=\".25\" stroke=\"#fff\" stroke-opacity=\".7\" stroke-width=\"1.5\"/><rect x=\"36\" y=\"14\" width=\"120\" height=\"70\" rx=\"14\" fill=\"var(--c3)\" opacity=\".28\" stroke=\"#fff\" stroke-opacity=\".7\" stroke-width=\"1.5\"/><rect x=\"180\" y=\"20\" width=\"120\" height=\"44\" rx=\"12\" fill=\"var(--c1)\" opacity=\".28\" stroke=\"#fff\" stroke-opacity=\".7\" stroke-width=\"1.5\" stroke-dasharray=\"5 4\"/><rect x=\"180\" y=\"72\" width=\"120\" height=\"44\" rx=\"12\" fill=\"var(--c2)\" opacity=\".28\" stroke=\"#fff\" stroke-opacity=\".7\" stroke-width=\"1.5\"/><path d=\"M150 100q22 22 40-2\" stroke=\"currentColor\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\" stroke-dasharray=\"1 7\"/><path d=\"M186 94l6 4-8 2z\" fill=\"currentColor\"/><circle cx=\"136\" cy=\"70\" r=\"9\" fill=\"currentColor\" opacity=\".55\"/></svg>", "reset": "<svg viewBox=\"0 0 320 130\" class=\"gimg\" role=\"img\" aria-hidden=\"true\" font-family=\"system-ui,sans-serif\"><path d=\"M78 40a34 34 0 1 1-12 40\" fill=\"none\" stroke=\"var(--c2)\" stroke-width=\"7\" stroke-linecap=\"round\"/><path d=\"M56 26l-4 22 22-4z\" fill=\"var(--c2)\"/><rect x=\"150\" y=\"28\" width=\"16\" height=\"16\" rx=\"4\" fill=\"var(--c1)\" stroke=\"currentColor\" stroke-width=\"2\"/><path d=\"M153 36l4 4 7-8\" stroke=\"#fff\" stroke-width=\"2.5\" fill=\"none\" stroke-linecap=\"round\"/><rect x=\"178\" y=\"32\" width=\"110\" height=\"8\" rx=\"4\" fill=\"currentColor\" opacity=\".3\"/><rect x=\"150\" y=\"54\" width=\"16\" height=\"16\" rx=\"4\" fill=\"var(--c1)\" stroke=\"currentColor\" stroke-width=\"2\"/><path d=\"M153 62l4 4 7-8\" stroke=\"#fff\" stroke-width=\"2.5\" fill=\"none\" stroke-linecap=\"round\"/><rect x=\"178\" y=\"58\" width=\"90\" height=\"8\" rx=\"4\" fill=\"currentColor\" opacity=\".3\"/><rect x=\"150\" y=\"80\" width=\"16\" height=\"16\" rx=\"4\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/><rect x=\"178\" y=\"84\" width=\"100\" height=\"8\" rx=\"4\" fill=\"currentColor\" opacity=\".3\"/></svg>"};
+const GUIDE = {"vi": [{"img": "start", "t": "1. Bắt đầu nhanh", "li": ["Bấm <b>Bật micro</b> và chọn Cho phép quyền micro. Muốn đo nhạc thì bấm <b>Giả lập âm thanh</b> (mục 5).", "Trang cần mở bằng <b>HTTPS</b> hoặc từ file trên máy để micro hoạt động.", "Số dB là <b>ước lượng</b> từ micro thiết bị, nên hãy hiệu chỉnh (mục 6) nếu cần chính xác hơn.", "Nút <b>⛶</b> ở góc trên bên phải để vào hoặc thoát toàn màn hình (iPhone/iPad có thể không hỗ trợ)."]}, {"img": "normal", "t": "2. Tab Đo thường (0–150 dB)", "li": ["Đồng hồ lớn hiện mức dB hiện tại kèm mô tả (yên tĩnh, ồn, nguy hiểm...). Lời mô tả sửa được ở Hiệu chỉnh → Nhãn mức dB.", "<b>LOW / MID / HIGH</b>: mức bass (20–250 Hz), mid (250 Hz–4 kHz) và treble (4–16 kHz).", "Có thấp nhất, trung bình, cao nhất và biểu đồ theo thời gian. Bấm \"Đặt lại thống kê\" để làm mới."]}, {"img": "read", "t": "3. Tab Luyện đọc to (0–100 dB)", "li": ["Đo liên tục, hiện <b>đỉnh</b> và <b>kỷ lục</b>. Không có tiếng nói thì về 0 (xem ngưỡng tiếng nói ở mục 6).", "Chế độ này tăng dB từ 40 trở lên nên dễ đạt 100 dB hơn tab Đo thường.", "<b>Chong chóng</b> quay theo độ to của giọng bạn. Mỗi vòng được cộng dồn, đủ số vòng sẽ đổi thành 1 lượt quay. Nút <b>Kiểm tra chong chóng</b> chạy thử bằng âm thanh mô phỏng 0 → 100 → 0 dB.", "<b>Vòng quay may mắn</b>: quay để nhận mục tiêu dB rồi đọc to vượt mục tiêu để được điểm. \"Bỏ qua mục tiêu\" làm chuỗi thắng về 0.", "<b>Đổi quà bằng điểm</b>: điểm kiếm được khi đạt mục tiêu dB. Bấm \"Đổi\" ở món quà đủ điểm. Tên quà và số điểm tự đặt ở bước 06 (mỗi dòng \"Tên quà | điểm\")."]}, {"img": "setup", "t": "4. Nút Thiết lập (các bước 01–07)", "li": ["Bấm <b>⚙️ Thiết lập</b> để mở ngăn các bước: 01 bật micro, 02 thiết lập chong chóng, 03 thu thập chong chóng (chỉ số liệu hiện ở thẻ ngoài trang, thanh chỉnh nằm trong Thiết lập), 04 điều chỉnh độ nhạy, 05 thiết lập vòng quay, 06 thiết lập quà, 07 thiết lập thời gian (đếm ngược, mặc định 10 phút, chỉnh phút và giây; số đếm hiện ở thẻ Thời gian ngoài trang).", "Bấm nút <b>i</b> cạnh mỗi bước để xem giải thích. Nút <b>↺</b> ở mỗi bước đặt lại riêng bước đó.", "Bước 05: phần 01 sửa danh sách mục tiêu dB; phần 02 (Nâng cao) cho đổi nội dung thành nhãn tự đặt, đổi bảng màu, phong cách, chữ và tốc độ quay."]}, {"img": "sim", "t": "5. Giả lập âm thanh", "li": ["Dán URL nhạc rồi bấm <b>Tải</b>, hoặc chọn file nhạc từ máy. Chọn xong micro tự tắt và máy đo tính dB của nhạc.", "Có phát/tạm dừng, tua, <b>âm lượng giả lập 0–200%</b> (làm đổi dB đo được), lặp lại, phát ra loa.", "URL phải cho phép CORS, nếu không hãy tải file về rồi chọn file. Bấm \"Bật micro\" để quay lại micro.","<b>Âm tự tạo</b>: trong khung Giả lập có mục chỉnh <b>Hz</b> (20–20000) và <b>dB</b> để tạo âm sin không cần file; máy đo sẽ hiện đúng mức dB đã đặt (tối đa khoảng 97 dB, đổi theo hiệu chỉnh độ lệch)."]}, {"img": "calib", "t": "6. Tab Hiệu chỉnh", "li": ["<b>Xem trước tab Luyện đọc to</b> luôn hiện ở đầu để bạn vừa chỉnh vừa xem.", "<b>Hiệu chỉnh độ lệch</b> (−50.0 đến +50.0 dB): so với máy đo chuẩn rồi chỉnh cho khớp.", "<b>Ngưỡng tiếng nói</b>: dưới ngưỡng thì tab Luyện đọc to hiện 0. Im lặng mà vẫn hiện số thì tăng ngưỡng; nói nhỏ bị về 0 thì giảm ngưỡng.", "<b>Hệ số tăng / Bắt đầu tăng từ</b>: quyết định độ dễ đạt 100 dB ở tab Luyện đọc to.", "<b>Nhãn mức dB</b>: sửa lời hiện dưới đồng hồ cho từng mức của cả hai tab.","<b>FPS</b>: bật/tắt ô fps, hiện thêm FPS cao nhất, chọn chu kỳ đo (0,5/1/2 giây) và đặt trần FPS (15–120) để tiết kiệm pin.","<b>Bảng trạng thái</b>: ô bóng mờ ở góc dưới trái hiện mức âm thanh hai tab và tốc độ thay đổi dB; bật/tắt và chỉnh độ hiện tại đây."]}, {"img": "look", "t": "7. Giao diện: màu, font, ảnh nền, ngôn ngữ", "li": ["<b>Giao diện</b>: Theo hệ thống, Sáng hoặc Tối; chọn bảng màu; bật/tắt biểu tượng, hiệu ứng chuyển động và Chống bấm nhầm (chặn menu nhấn giữ, bôi đen chữ).", "<b>Font chữ</b>: chọn font, gõ tên font đã cài, hoặc tải file font (tối đa 10 MB); chỉnh cỡ chữ 70–150%.", "<b>Ảnh nền</b>: chọn một ảnh mẫu hoặc ảnh từ máy, rồi chỉnh độ phủ và độ mờ. Nên bật Liquid Glass để thẻ trong suốt thấy ảnh.", "<b>Ngôn ngữ</b>: Tiếng Việt, English hoặc tự động theo trình duyệt."]}, {"img": "glass", "t": "8. Liquid Glass và kéo thả sắp xếp", "li": ["<b>Liquid Glass</b>: thẻ và nút như kính mờ trong suốt; chỉnh độ mờ bằng thanh trượt hoặc tắt nếu máy bị giật.", "<b>Sắp xếp</b>: bấm \"Sắp xếp thẻ & tab\" hoặc nhấn giữ nửa giây vào một thẻ/tab. Khi thẻ rung lên thì kéo sang chỗ khác, kể cả sang cột bên kia. Chạm tab để xem tab khác, bấm \"Xong\" để lưu.", "Bấm \"↺ Ban đầu\" ở thanh dưới để xếp lại như lúc đầu."]}, {"img": "reset", "t": "9. Lưu và khôi phục cài đặt", "li": ["Cài đặt được lưu tự động trong trình duyệt và tự áp dụng lần sau.", "Nút <b>↺</b> ở góc mỗi thẻ đặt lại riêng thẻ đó.", "<b>Khôi phục mặc định</b> mở bảng chọn: tick những mục muốn đặt lại. Ô \"Lưu thay đổi này\" quyết định có lưu hay chỉ xem thử (bỏ chọn thì tải lại trang sẽ trở về cài đặt đã lưu).", "Điểm, lịch sử đổi quà và số vòng chong chóng chỉ bị xóa khi bạn tick riêng mục đó."]}], "en": [{"img": "start", "t": "1. Quick start", "li": ["Press <b>Turn on mic</b> and allow microphone access. To measure music instead, press <b>Simulate audio</b> (section 5).", "The page must be opened over <b>HTTPS</b> or as a local file for the microphone to work.", "The dB value is an <b>estimate</b> from the device microphone, so calibrate it (section 6) if you need more accuracy.", "The <b>⛶</b> button in the top-right corner enters or leaves full screen (iPhone/iPad may not support it)."]}, {"img": "normal", "t": "2. Normal measurement tab (0–150 dB)", "li": ["The big gauge shows the current dB level with a description (quiet, loud, dangerous...). You can edit the descriptions in Calibration → dB level labels.", "<b>LOW / MID / HIGH</b>: bass (20–250 Hz), mid (250 Hz–4 kHz) and treble (4–16 kHz) levels.", "It also shows the minimum, average, maximum and a chart over time. Press \"Reset stats\" to start fresh."]}, {"img": "read", "t": "3. Read-aloud practice tab (0–100 dB)", "li": ["Measures continuously and shows the <b>peak</b> and the <b>record</b>. With no speech the value drops to 0 (see the speech threshold in section 6).", "This mode boosts dB from 40 upward, so 100 dB is easier to reach than in the normal tab.", "The <b>pinwheel</b> spins with the loudness of your voice. Turns add up, and enough turns become 1 spin. <b>Test pinwheel</b> runs a simulated 0 → 100 → 0 dB sound.", "<b>Lucky wheel</b>: spin to get a dB target, then read aloud above it to earn points. \"Skip target\" resets the win streak to 0.", "<b>Redeem gifts with points</b>: you earn points when you reach a dB target. Press \"Redeem\" on a gift you can afford. Set gift names and points in step 06 (one \"Gift name | points\" per line)."]}, {"img": "setup", "t": "4. The Setup button (steps 01–07)", "li": ["Press <b>⚙️ Setup</b> to open the steps drawer: 01 turn on mic, 02 pinwheel setup, 03 collect pinwheel turns (only the numbers show in a card on the page; the slider is inside Setup), 04 adjust sensitivity, 05 wheel setup, 06 gift setup, 07 time setup (countdown, default 10 minutes, adjustable minutes and seconds; the counter shows in the Timer card on the page).", "Press the <b>i</b> button next to a step for an explanation. The <b>↺</b> button on a step resets only that step.", "Step 05: part 01 edits the list of dB targets; part 02 (Advanced) lets you switch to custom labels, change the colour palette, style, text and spin speed."]}, {"img": "sim", "t": "5. Simulate audio", "li": ["Paste a music URL and press <b>Load</b>, or pick a music file from your device. The mic switches off and the meter measures the music.", "It has play/pause, seeking, <b>simulated volume 0–200%</b> (which changes the measured dB), repeat and speaker output.", "The URL must allow CORS; otherwise download the file and pick it instead. Press \"Turn on mic\" to go back to the microphone.","<b>Generated tone</b>: the simulation panel has <b>Hz</b> (20–20000) and <b>dB</b> controls that create a sine tone without any file; the meter shows the dB level you set (up to about 97 dB, depending on the offset calibration)."]}, {"img": "calib", "t": "6. Calibration tab", "li": ["<b>Read-aloud tab preview</b> is always shown at the top so you can adjust and watch at the same time.", "<b>Offset calibration</b> (−50.0 to +50.0 dB): compare with a reference meter and adjust until they match.", "<b>Speech threshold</b>: below it the read-aloud tab shows 0. If it shows a number in silence, raise the threshold; if quiet speech drops to 0, lower it.", "<b>Boost factor / Start boosting from</b>: decide how easily 100 dB is reached in the read-aloud tab.", "<b>dB level labels</b>: edit the text under the gauge for every level of both tabs.","<b>FPS</b>: show/hide the fps counter, show the highest FPS, choose the measuring interval (0.5/1/2 seconds) and set an FPS cap (15–120) to save battery.","<b>Status panel</b>: the translucent box in the bottom-left shows the sound level of both tabs and how fast the dB is changing; switch it on/off and set its visibility here."]}, {"img": "look", "t": "7. Appearance: colours, font, background, language", "li": ["<b>Appearance</b>: Follow system, Light or Dark; pick a colour scheme; turn icons, animations and accidental-tap protection (long-press menu, text selection) on or off.", "<b>Font</b>: choose a font, type the name of an installed font, or upload a font file (up to 10 MB); set the text size 70–150%.", "<b>Background image</b>: pick a sample or a photo from your device, then adjust the tint and blur. Turn on Liquid Glass so the cards are see-through.", "<b>Language</b>: Tiếng Việt, English, or automatic from the browser."]}, {"img": "glass", "t": "8. Liquid Glass and drag to rearrange", "li": ["<b>Liquid Glass</b>: cards and buttons look like frosted translucent glass; adjust the blur with the slider or turn it off if the device stutters.", "<b>Rearranging</b>: press \"Rearrange cards &amp; tabs\" or hold a card/tab for half a second. When the cards wiggle, drag one elsewhere, even into the other column. Tap a tab to view another tab, press \"Done\" to save.", "Press \"↺ Original\" on the bottom bar to restore the original layout."]}, {"img": "reset", "t": "9. Saving and resetting settings", "li": ["Settings are saved automatically in the browser and applied next time.", "The <b>↺</b> button in the corner of each card resets only that card.", "<b>Restore defaults</b> opens a chooser: tick what you want to reset. The \"Save this change\" box decides whether to save or just preview (untick it and reloading the page returns to the saved settings).", "Points, gift history and pinwheel turns are only erased when you tick that item on its own."]}]};
+const SPLIT = /^([^\p{L}\p{N}]*)([\s\S]*?)([^\p{L}\p{N}]*)$/u;
+const nrm = t => t.replace(/\s+/g, ' ').trim();
+const EN_MAP = new Map(), FR_MAP = new Map();
+EN_RAW.forEach(r => {
+  if (r[2]) { FR_MAP.set(r[0], r[1]); return; }
+  const a = SPLIT.exec(r[0]), b = SPLIT.exec(r[1]); if (a && b && nrm(a[2])) EN_MAP.set(nrm(a[2]), nrm(b[2]));
+});
+const FR_RE = FR_MAP.size ? new RegExp([...FR_MAP.keys()].sort((x, y) => y.length - x.length).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g') : null;
+function trText(t) {
+  if (!/\p{L}/u.test(t)) return null;
+  const m = SPLIT.exec(t); if (!m) return null;
+  const core = nrm(m[2]); if (!core) return null;
+  const e = EN_MAP.get(core);
+  if (e !== undefined) return m[1] + e + m[3];
+  if (FR_RE) { let hit = false; const r = t.replace(FR_RE, x => { hit = true; return FR_MAP.get(x); }); if (hit) return r; }
+  return null;
+}
+const trNodes = new Map(), trAttrs = new Map();
+const TR_SKIP = 'script,style,textarea,[data-noi18n]';
+function trNodeOne(n) {
+  if (langCur !== 'en' || n.nodeType !== 3) return;
+  const p = n.parentElement; if (!p || p.closest(TR_SKIP)) return;
+  const t = n.nodeValue, o = trNodes.get(n);
+  if (o && (t === o.en || stripText(t) === stripText(o.en))) return;
+  const r = trText(t);
+  if (r !== null && r !== t) { trNodes.set(n, {vi: t, en: r}); n.nodeValue = r; } else if (o) trNodes.delete(n);
+}
+const TR_ATTRS = ['title', 'placeholder', 'aria-label'];
+function trAttrOne(el, a) {
+  if (langCur !== 'en' || el.closest('script,style,[data-noi18n]')) return;
+  const v = el.getAttribute(a); if (v === null) return;
+  let rec = trAttrs.get(el); const o = rec && rec[a];
+  if (o && v === o.en) return;
+  const r = trText(v);
+  if (r !== null && r !== v) { if (!rec) trAttrs.set(el, rec = {}); rec[a] = {vi: v, en: r}; el.setAttribute(a, r); } else if (o) delete rec[a];
+}
+function walkTr(root) {
+  if (root.nodeType === 3) return trNodeOne(root);
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), list = [];
+  while (w.nextNode()) list.push(w.currentNode);
+  list.forEach(trNodeOne);
+  const els = root.querySelectorAll ? [...root.querySelectorAll('[title],[placeholder],[aria-label]')] : [];
+  if (root.matches && root.matches('[title],[placeholder],[aria-label]')) els.push(root);
+  els.forEach(el => TR_ATTRS.forEach(a => trAttrOne(el, a)));
+}
+const trObs = new MutationObserver(ms => {
+  for (const m of ms) {
+    if (m.type === 'characterData') trNodeOne(m.target);
+    else if (m.type === 'attributes') trAttrOne(m.target, m.attributeName);
+    else m.addedNodes.forEach(nd => walkTr(nd));
+  }
+  trObs.takeRecords();
+});
+const TR_OPTS = {childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: TR_ATTRS};
+function revertTr() {
+  trObs.disconnect();
+  trNodes.forEach((o, n) => { if (n.isConnected && (n.nodeValue === o.en || stripText(n.nodeValue) === stripText(o.en))) n.nodeValue = o.vi; });
+  trNodes.clear();
+  trAttrs.forEach((rec, el) => { for (const a in rec) if (el.getAttribute(a) === rec[a].en) el.setAttribute(a, rec[a].vi); });
+  trAttrs.clear();
+}
+const LEV_EN = {
+  l1: ['Very quiet (whisper, studio)', 'Quiet (library, bedroom)', 'Normal (conversation, office)', 'Loud (street, vacuum cleaner)', 'Very loud (motorbike, blender) — harms hearing if prolonged', 'Dangerous (concert, car horn)', 'Painful (jet taking off nearby)', 'Extremely dangerous (explosion, gunshot)'],
+  l2: ['Too quiet, speak up!', 'A bit louder!', 'Fairly loud. A little louder!', 'Loud! Keep going louder!', 'Very loud! Just a bit more!', 'This level is very loud. Keep it up!']
+};
+function swapLevelDefaults() {
+  [[levels1, LEV_DEF.l1, LEV_EN.l1], [levels2, LEV_DEF.l2, LEV_EN.l2]].forEach(([arr, vi, en]) => arr.forEach((r, i) => {
+    if (langCur === 'en' && r[1] === vi[i][1]) r[1] = en[i]; else if (langCur !== 'en' && r[1] === en[i]) r[1] = vi[i][1];
+  }));
+  buildLabels(); refreshLabel();
+}
+function renderGuide() {
+  const g = GUIDE[langCur] || GUIDE.vi;
+  $('guidebody').innerHTML = g.map(x => '<h3>' + x.t + '</h3><div class="gfig">' + (GIMG[x.img] || '') + '</div><ul>' + x.li.map(i => '<li>' + i + '</li>').join('') + '</ul>').join('');
+}
+function setLang(p, noSave) {
+  langPref = p;
+  langCur = p === 'auto' ? ((navigator.language || 'vi').toLowerCase().startsWith('vi') ? 'vi' : 'en') : p;
+  $('langsel').value = p;
+  document.documentElement.lang = langCur;
+  trObs.disconnect();
+  if (langCur === 'en') { walkTr(document.body); trObs.observe(document.body, TR_OPTS); }
+  else revertTr();
+  document.title = langCur === 'en' ? 'Decibel Meter' : 'Máy đo Decibel';
+  swapLevelDefaults();
+  renderGuide();
+  if (!noSave) saveSettings();
+}
+$('langsel').onchange = () => setLang($('langsel').value);
+
+// ===== Ảnh nền =====
+var bgMode = 'none', bgDim = 35, bgBlur = 0, bgURL = null;
+const svgUri = x => 'data:image/svg+xml;utf8,' + encodeURIComponent(x);
+const BG_SVG = {
+  p1: svgUri("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 1000' preserveAspectRatio='xMidYMid slice'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#3b1d6e'/><stop offset='.55' stop-color='#e8576b'/><stop offset='1' stop-color='#ffb766'/></linearGradient></defs><rect width='1600' height='1000' fill='url(#g)'/><circle cx='1100' cy='640' r='130' fill='#ffe7a8' opacity='.9'/><path d='M0 760Q300 640 600 740T1200 720T1600 700V1000H0Z' fill='#2a1646'/><path d='M0 860Q400 780 800 850T1600 820V1000H0Z' fill='#170b2c'/></svg>"),
+  p2: svgUri("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 1000' preserveAspectRatio='xMidYMid slice'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#0b3a6b'/><stop offset='1' stop-color='#1aa5c8'/></linearGradient></defs><rect width='1600' height='1000' fill='url(#g)'/><path d='M0 520Q200 460 400 520T800 520T1200 520T1600 520V1000H0Z' fill='#fff' opacity='.12'/><path d='M0 640Q200 580 400 640T800 640T1200 640T1600 640V1000H0Z' fill='#fff' opacity='.14'/><path d='M0 780Q200 720 400 780T800 780T1200 780T1600 780V1000H0Z' fill='#06223f' opacity='.55'/></svg>"),
+  p3: svgUri("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 1000' preserveAspectRatio='xMidYMid slice'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#0f3d2e'/><stop offset='1' stop-color='#7bd389'/></linearGradient></defs><rect width='1600' height='1000' fill='url(#g)'/><g fill='#0a2a1f' opacity='.8'><path d='M100 1000L220 520L340 1000Z'/><path d='M300 1000L450 400L600 1000Z'/><path d='M560 1000L690 560L820 1000Z'/><path d='M800 1000L960 380L1120 1000Z'/><path d='M1080 1000L1210 540L1340 1000Z'/><path d='M1300 1000L1440 460L1580 1000Z'/></g></svg>"),
+  p4: svgUri("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 1000' preserveAspectRatio='xMidYMid slice'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#050818'/><stop offset='1' stop-color='#25397a'/></linearGradient></defs><rect width='1600' height='1000' fill='url(#g)'/><g fill='#fff'><circle cx='120' cy='140' r='3'/><circle cx='360' cy='320' r='2'/><circle cx='520' cy='90' r='3'/><circle cx='700' cy='260' r='2'/><circle cx='900' cy='130' r='3'/><circle cx='1180' cy='300' r='2'/><circle cx='1400' cy='110' r='3'/><circle cx='1500' cy='380' r='2'/><circle cx='240' cy='520' r='2'/><circle cx='1020' cy='480' r='2'/><circle cx='1320' cy='600' r='2'/></g><circle cx='1250' cy='230' r='70' fill='#f4f1de'/><circle cx='1280' cy='215' r='62' fill='#16224f'/></svg>")
+};
+const BG_NAMES = {p1: 'Hoàng hôn', p2: 'Đại dương', p3: 'Rừng xanh', p4: 'Đêm sao'};
+function buildBgPick() {
+  const box = $('bgpick'); box.innerHTML = '';
+  const add = (id, label, thumb) => {
+    const b = document.createElement('button'); b.dataset.bg = id; b.className = 'bgb'; b.title = label; b.textContent = label;
+    if (thumb) b.style.backgroundImage = 'url("' + thumb + '")';
+    b.onclick = () => setBg(id); box.appendChild(b);
+  };
+  add('none', 'Không', null);
+  Object.keys(BG_SVG).forEach(k => add(k, BG_NAMES[k], BG_SVG[k]));
+  if (bgURL) add('file', 'Ảnh của bạn', bgURL);
+}
+function applyBg() {
+  const el = $('bgimg'), root = document.documentElement;
+  let url = bgMode === 'file' ? bgURL : BG_SVG[bgMode];
+  if (!url) { if (bgMode === 'file') bgMode = 'none'; root.removeAttribute('data-bg'); el.style.backgroundImage = ''; }
+  else { root.setAttribute('data-bg', 'on'); el.style.backgroundImage = 'url("' + url + '")'; }
+  el.style.filter = 'blur(' + bgBlur + 'px)'; root.style.setProperty('--dimp', bgDim + '%');
+  $('bgdv').textContent = bgDim + '%'; $('bgbv').textContent = bgBlur + ' px';
+  $('bgdim').value = bgDim; $('bgblur').value = bgBlur;
+  document.querySelectorAll('#bgpick button').forEach(b => b.classList.toggle('on', b.dataset.bg === bgMode));
+}
+function setBg(mode) { bgMode = mode; applyBg(); saveSettings(); }
+$('bgdim').oninput = () => { bgDim = +$('bgdim').value; applyBg(); saveSettings(); };
+$('bgblur').oninput = () => { bgBlur = +$('bgblur').value; applyBg(); saveSettings(); };
+$('bgfilebtn').onclick = () => $('bgfile').click();
+$('bgfile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const err = $('bgerr'); err.textContent = '';
+  if (!/^image\//.test(f.type)) { err.textContent = 'Đây không phải file ảnh.'; return; }
+  if (f.size > 25 * 1024 * 1024) { err.textContent = 'Ảnh quá lớn (tối đa 25 MB).'; return; }
+  try {
+    const bmp = await createImageBitmap(f), sc = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
+    const cv = document.createElement('canvas'); cv.width = Math.round(bmp.width * sc); cv.height = Math.round(bmp.height * sc);
+    cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+    const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .88));
+    try { await idb.set('bg', blob); } catch (_) { err.textContent = 'Trình duyệt không cho lưu ảnh, lần sau cần chọn lại.'; }
+    if (bgURL) URL.revokeObjectURL(bgURL);
+    bgURL = URL.createObjectURL(blob); buildBgPick(); setBg('file');
+  } catch (_) { err.textContent = 'Không đọc được ảnh này.'; }
+};
+function loadBgFile() {
+  idb.get('bg').then(b => {
+    if (b instanceof Blob) { bgURL = URL.createObjectURL(b); buildBgPick(); applyBg(); }
+    else if (bgMode === 'file') { bgMode = 'none'; buildBgPick(); applyBg(); }
+  }).catch(() => {});
+}
+
+// ===== Đặt lại cài đặt (từng mục / nhiều mục) =====
+const RST = {
+  adj: {k: ['adj'], n: 'Độ lệch hiệu chỉnh'}, gate: {k: ['gate'], n: 'Ngưỡng tiếng nói'}, gain: {k: ['gain', 'start'], n: 'Độ dễ đạt 100 dB'},
+  labels: {k: ['lab1', 'lab2'], n: 'Nhãn mức dB'}, font: {k: ['font', 'fcustom', 'fscale'], n: 'Font chữ'},
+  theme: {k: ['color', 'cc1', 'cc2', 'icons', 'anim', 'glass', 'gblur', 'nosel'], n: 'Giao diện (màu, biểu tượng, hiệu ứng, kính)'},
+  bg: {k: ['bgmode', 'bgdim', 'bgblur'], n: 'Ảnh nền'}, lang: {k: ['lang'], n: 'Ngôn ngữ', off: true},
+  pw: {k: ['pwb', 'pwm'], n: 'Chong chóng (bước 02)'}, pws: {k: ['sens'], n: 'Độ nhạy (bước 04)'}, per: {k: ['per'], n: 'Thu thập chong chóng'},
+  wt: {k: ['targets', 'req'], n: 'Mục tiêu dB (bước 05.01)'},
+  wadv: {k: ['wmode', 'wcustom', 'wpal', 'wc1', 'wc2', 'wstyle', 'wtcolor', 'wts', 'whub', 'wdur'], n: 'Vòng quay nâng cao (bước 05.02)'},
+  rew: {k: ['wrewards'], n: 'Quà đổi điểm (bước 06)'}, tm: {k: ['tmin', 'tmsec'], n: 'Thời gian (bước 07)'}, hud: {k: ['hud', 'hudop'], n: 'Bảng trạng thái'}, fps: {k: ['fpsshow', 'fpsmax', 'fpsint', 'fpscap'], n: 'FPS'},
+  layout: {k: [], n: 'Bố cục (vị trí thẻ và tab)'},
+  data: {k: [], n: 'Điểm, lịch sử đổi quà và vòng chong chóng đã thu thập', off: true}
+};
+const clone = o => JSON.parse(JSON.stringify(o));
+function doReset(gs, persist) {
+  const cur = clone(currentSettings());
+  gs.forEach(g => RST[g].k.forEach(k => { cur[k] = clone(DEFAULTS[k]); }));
+  const wasLoading = loadingSettings;
+  if (!persist) loadingSettings = true;
+  try {
+    applySettings(cur);
+    if (gs.includes('theme')) setTheme('auto', persist);
+    if (gs.includes('font')) {
+      if (persist) idb.del('font').catch(() => {});
+      if (fontOld) { document.fonts.delete(fontOld); fontOld = null; }
+      fontFile = null; { const o = $('fontsel').querySelector('option[value=file]'); o && o.remove(); }
+      $('fontsel').value = cur.font; applyFont();
+    }
+    if (gs.includes('bg') && persist) { idb.del('bg').catch(() => {}); if (bgURL) { URL.revokeObjectURL(bgURL); bgURL = null; buildBgPick(); applyBg(); } }
+    if (gs.includes('layout')) { applyLayout(ORIG); if (persist) { try { localStorage.removeItem('dbLayout'); } catch (e) {} } posInd(); }
+  } finally { loadingSettings = wasLoading; }
+  if (persist) {
+    saveSettings();
+    if (gs.includes('data')) { try { localStorage.removeItem('dbPts'); localStorage.removeItem('dbPw'); } catch (e) {} setTimeout(() => location.reload(), 200); }
+  }
+}
+function flashSaved(txt) { $('saved').textContent = txt; clearTimeout(saveTimer); saveTimer = setTimeout(() => { $('saved').textContent = 'Cài đặt được lưu tự động'; }, 2500); }
+(function () {
+  const list = $('rstlist');
+  for (const g in RST) {
+    const l = document.createElement('label'); l.className = 'chk';
+    l.innerHTML = '<input type="checkbox" value="' + g + '"' + (RST[g].off ? '' : ' checked') + '> <span></span>';
+    l.querySelector('span').textContent = RST[g].n; list.appendChild(l);
+  }
+  const boxes = () => [...list.querySelectorAll('input')];
+  $('rstall').onclick = () => boxes().forEach(b => b.checked = true);
+  $('rstnone').onclick = () => boxes().forEach(b => b.checked = false);
+  $('defaults').onclick = () => { $('rsterr').textContent = ''; const d = $('rstdlg'); d.showModal ? d.showModal() : d.setAttribute('open', ''); };
+  $('rstclose').onclick = () => $('rstdlg').close();
+  $('rstdlg').addEventListener('click', e => { if (e.target === $('rstdlg')) $('rstdlg').close(); });
+  $('rstgo').onclick = () => {
+    const gs = boxes().filter(b => b.checked).map(b => b.value);
+    if (!gs.length) { $('rsterr').textContent = 'Hãy chọn ít nhất một mục.'; return; }
+    const persist = $('rstsave').checked;
+    doReset(gs, persist); $('rstdlg').close();
+    flashSaved(persist ? '↺ Đã khôi phục mặc định' : '↺ Đã đặt lại (chưa lưu, chỉ xem thử)');
+  };
+  // nút ↺ riêng trên từng thẻ / bước
+  const mk = (g, host, inline) => {
+    if (!host) return;
+    const b = document.createElement('button'); b.className = 'ghost rst' + (inline ? ' rs' : ''); b.textContent = '↺'; b.title = 'Đặt lại mục này về mặc định';
+    b.onclick = e => { e.stopPropagation(); doReset([g], true); flashSaved('↺ Đã đặt lại: ' + (langCur === 'en' ? (trText(RST[g].n) || RST[g].n) : RST[g].n)); };
+    inline ? host.appendChild(b) : host.insertBefore(b, host.firstChild);
+  };
+  const card = id => $(id).closest('.card'), row = id => { const sb = $(id).closest('.sbody'); return sb && sb.parentElement.querySelector(':scope > .srow'); };
+  mk('adj', card('off')); mk('gate', card('gate')); mk('gain', card('gain')); mk('font', card('fontsel')); mk('theme', card('iconsw'));
+  mk('bg', card('bgfile')); mk('labels', $('labcard'));
+  mk('per', row('pwp'), true); mk('pw', row('pwb'), true); mk('pws', row('pwsens'), true); mk('wt', row('wtargets'), true); mk('wadv', row('wmode'), true); mk('rew', row('wrewards'), true); mk('tm', row('tmmin'), true); mk('hud', card('hudop')); mk('fps', card('fpscap'));
+})();
+
+// ===== Chống bấm nhầm: nhấn giữ / bôi đen =====
+var noSel = true;
+function setNoSel(on) {
+  noSel = on !== false; $('noselsw').checked = noSel;
+  document.documentElement.setAttribute('data-nosel', noSel ? 'on' : 'off');
+  saveSettings();
+}
+$('noselsw').onchange = () => setNoSel($('noselsw').checked);
+const EDITABLE = 'input,textarea,select,[contenteditable=true],#guidebody';
+document.addEventListener('contextmenu', e => { if (noSel && !(e.target.closest && e.target.closest(EDITABLE))) e.preventDefault(); });
+document.addEventListener('selectstart', e => { if (noSel && !(e.target.parentElement && e.target.parentElement.closest(EDITABLE))) e.preventDefault(); });
+document.addEventListener('dragstart', e => { if (noSel && e.target.closest && e.target.closest('img,svg,canvas,a')) e.preventDefault(); });
+
+// ===== Thiết lập thời gian (bước 07) =====
+var tmMin = 10, tmSec = 0, tmLeft = 600000, tmRun = false, tmEnd = 0, tmTimer = 0, tmAC = null;
+const tmTotal = () => (tmMin * 60 + tmSec) * 1000;
+const tmFmt = ms => { const t = Math.ceil(ms / 1000); return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
+function tmShow() {
+  const tot = tmTotal();
+  $('tmdisp').textContent = tmFmt(tmLeft); $('tmset').textContent = tmFmt(tot);
+  $('tmbar').style.width = (tot ? Math.min(100, (1 - tmLeft / tot) * 100) : 0) + '%';
+  $('tmgo').textContent = tmRun ? '❚❚ Tạm dừng' : '▶ Bắt đầu';
+}
+function setTime(m, sec) {
+  tmMin = m; tmSec = sec; $('tmmin').value = m; $('tmsec').value = sec;
+  if (!tmRun) { tmLeft = tmTotal(); $('tmmsg').textContent = ''; }
+  tmShow();
+}
+function tmInput() {
+  let m = Math.round(+$('tmmin').value), sec = Math.round(+$('tmsec').value);
+  if (!isFinite(m)) m = 0; if (!isFinite(sec)) sec = 0;
+  m = Math.max(0, Math.min(180, m)); sec = Math.max(0, Math.min(59, sec));
+  if (m === 0 && sec === 0) { $('tmerr').textContent = 'Thời gian phải ít nhất 1 giây.'; return; }
+  $('tmerr').textContent = ''; setTime(m, sec); saveSettings();
+}
+$('tmmin').oninput = tmInput; $('tmsec').oninput = tmInput;
+function tmBeep() {
+  try {
+    tmAC = tmAC || new (window.AudioContext || window.webkitAudioContext)();
+    for (let i = 0; i < 3; i++) {
+      const o = tmAC.createOscillator(), g = tmAC.createGain(), t = tmAC.currentTime + i * .35;
+      o.frequency.value = 880; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.25, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .25);
+      o.connect(g); g.connect(tmAC.destination); o.start(t); o.stop(t + .3);
+    }
+  } catch (e) {}
+  try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {}
+}
+function tmStop() { tmRun = false; clearInterval(tmTimer); }
+function tmTick() {
+  tmLeft = Math.max(0, tmEnd - performance.now());
+  if (tmLeft <= 0) { tmStop(); $('tmmsg').textContent = '⏰ Hết giờ!'; tmBeep(); }
+  tmShow();
+}
+$('tmgo').onclick = () => {
+  if (tmRun) { tmLeft = Math.max(0, tmEnd - performance.now()); tmStop(); tmShow(); return; }
+  if (tmLeft <= 0) tmLeft = tmTotal();
+  try { tmAC = tmAC || new (window.AudioContext || window.webkitAudioContext)(); tmAC.resume && tmAC.resume(); } catch (e) {}
+  $('tmmsg').textContent = ''; tmEnd = performance.now() + tmLeft; tmRun = true;
+  clearInterval(tmTimer); tmTimer = setInterval(tmTick, 200); tmShow();
+};
+$('tmreset').onclick = () => { tmStop(); tmLeft = tmTotal(); $('tmmsg').textContent = ''; tmShow(); };
+
+// ===== Bảng trạng thái (bước 08) =====
+var hudN = null, hudV = null, hudOn = true, hudOp = 75, hudOld = 'none', hudNew = 'none';
+function setHud(on, op) {
+  hudOn = on !== false; hudOp = op; $('hudsw').checked = hudOn; $('hudop').value = op; $('hudopv').textContent = op + '%';
+  $('hud').classList.toggle('hide', !hudOn); document.documentElement.style.setProperty('--hudop', op / 100);
+}
+$('hudsw').onchange = () => { setHud($('hudsw').checked, +$('hudop').value); saveSettings(); };
+$('hudop').oninput = () => { setHud($('hudsw').checked, +$('hudop').value); saveSettings(); };
+var hudPrev = null, hudRate = 0, hudCand = 'none', hudCandN = 0;
+function rateLevel(r) { return r < 3 ? 'none' : r < 15 ? 'slow' : r < 40 ? 'medium' : 'fast'; }
+setInterval(() => {
+  if (!hudOn) return;
+  const live = srcKind !== 'none';
+  $('hudn').textContent = live && hudN != null ? hudN.toFixed(1) + ' dB' : '--';
+  $('hudv').textContent = live && hudV != null ? hudV.toFixed(1) + ' dB' : '--';
+  // tốc độ thay đổi dB (dB/giây, làm mượt) của mức đo thường
+  if (live && hudN != null) { if (hudPrev != null) hudRate = hudRate * 0.5 + Math.abs(hudN - hudPrev) / 0.1 * 0.5; hudPrev = hudN; }
+  else { hudPrev = null; hudRate = 0; }
+  const lv = rateLevel(hudRate);
+  if (lv === hudNew) hudCandN = 0;
+  else if (lv === hudCand) { if (++hudCandN >= 2) { hudOld = hudNew; hudNew = lv; hudCandN = 0; } }
+  else { hudCand = lv; hudCandN = 1; }
+  $('hudo').textContent = hudOld; $('hudc').textContent = hudNew;
+}, 100);
+
+// ===== Đếm fps =====
+var fpsShow = true, fpsMaxOn = true, fpsInt = 0.5, fpsMax = 0;
+function setFps(show, maxOn, intv, cap) {
+  fpsShow = show !== false; fpsMaxOn = maxOn !== false; fpsInt = intv; fpsCap = cap;
+  $('fpsshow').checked = fpsShow; $('fpsmaxsw').checked = fpsMaxOn; $('fpsint').value = String(intv); $('fpscap').value = String(cap);
+  $('fps').style.display = fpsShow ? '' : 'none';
+  document.documentElement.toggleAttribute('data-fpscap', cap > 0);
+}
+$('fpsshow').onchange = $('fpsmaxsw').onchange = $('fpsint').onchange = $('fpscap').onchange = () => {
+  setFps($('fpsshow').checked, $('fpsmaxsw').checked, +$('fpsint').value, +$('fpscap').value); saveSettings();
+};
+$('fpsmaxclr').onclick = () => { fpsMax = 0; };
+(function () {
+  let frames = 0, t0 = performance.now();
+  const el = $('fps');
+  function tick(now) {
+    frames++;
+    if (now - t0 >= fpsInt * 1000) {
+      const f = Math.round(frames * 1000 / (now - t0)); frames = 0; t0 = now;
+      if (f > fpsMax) fpsMax = f;
+      el.textContent = f + ' fps' + (fpsMaxOn ? ' · max ' + fpsMax : '');
+      el.style.color = f >= 50 ? '' : f >= 30 ? '#eab308' : '#ef4444';
+      const fs = $('fs'); el.style.right = fs.classList.contains('hide') ? '10px' : (fs.offsetWidth + 18) + 'px';
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+
+// ===== Toàn màn hình =====
+(function () {
+  const el = document.documentElement, b = $('fs');
+  if (!(el.requestFullscreen || el.webkitRequestFullscreen)) return;   // iOS Safari không hỗ trợ
+  b.classList.remove('hide');
+  const inFs = () => document.fullscreenElement || document.webkitFullscreenElement;
+  b.onclick = () => {
+    if (inFs()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else (el.requestFullscreen || el.webkitRequestFullscreen).call(el).catch(() => {});
+  };
+  const upd = () => { b.textContent = inFs() ? '✕' : '⛶'; setTimeout(draw, 100); };
+  document.addEventListener('fullscreenchange', upd);
+  document.addEventListener('webkitfullscreenchange', upd);
+})();
+
+// ===== Nguồn âm: micro / giả lập =====
+let micStream = null, micNode = null;
+let simEl = null, simNode = null, simGain = null, simBlob = null, simSpkOn = false, seeking = false;
+let srcKind = 'none';   // 'mic' | 'sim' | 'none'
+
+function ensureCtx() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 4096;
+    analyser.smoothingTimeConstant = 0;
+    tbuf = new Float32Array(analyser.fftSize);
+    fbuf = new Float32Array(analyser.frequencyBinCount);
+  }
+  return audioCtx.resume();
+}
+function engineOn() { if (!running) { running = true; loop(); } }
+function engineOff() { running = false; cancelAnimationFrame(raf); }
+const fmtT = t => isFinite(t) ? Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0') : '0:00';
+
+function setSrcUI() {
+  const mic = srcKind === 'mic';
+  $('ck1').textContent = srcKind === 'none' ? '○' : '✓';
+  $('stepmic').textContent = mic ? '⏹ Tắt micro' : '🎙️ Bật micro';
+  $('btn').textContent = mic ? '⏹ Tắt micro' : '🎙️ Bật micro';
+  $('btn').classList.toggle('stop', mic);
+  $('simctl').classList.toggle('hide', srcKind !== 'sim');
+  if (srcKind === 'none') { $('lvl1').textContent = 'Hãy bật micro hoặc giả lập âm thanh trước!'; $('lvl2').textContent = 'Hãy bật micro hoặc giả lập âm thanh trước!'; }
+  $('srcnow').textContent = mic ? 'Nguồn: 🎙️ Micro (đang đo)'
+    : srcKind === 'sim' ? 'Nguồn: 🎧 Giả lập (micro đã tắt)' : 'Nguồn: chưa bật';
+}
+
+// --- micro ---
+async function startMic() {
+  $('err').textContent = '';
+  let st;
+  try {
+    st = await navigator.mediaDevices.getUserMedia({audio: {
+      echoCancellation: false, noiseSuppression: false, autoGainControl: false}});
+  } catch (e) {
+    $('err').textContent = 'Không truy cập được micro. Hãy cho phép quyền micro (cần https hoặc localhost).';
+    return;
+  }
+  teardownSim();
+  await ensureCtx();
+  micStream = st;
+  micNode = audioCtx.createMediaStreamSource(st);
+  micNode.connect(analyser);
+  srcKind = 'mic';
+  engineOn(); setSrcUI();
+}
+function stopMic() {
+  micStream && micStream.getTracks().forEach(t => t.stop());
+  micStream = null;
+  micNode && micNode.disconnect();
+  micNode = null;
+}
+$('btn').onclick = () => {
+  if (srcKind === 'mic') { stopMic(); srcKind = 'none'; engineOff(); setSrcUI(); }
+  else startMic();
+};
+
+// --- giả lập ---
+$('simbtn').onclick = () => $('simpanel').classList.toggle('hide');
+$('simpick').onclick = () => $('simfile').click();
+$('simfile').onchange = e => {
+  const f = e.target.files[0];
+  if (f) loadSim(URL.createObjectURL(f), f.name, true);
+  e.target.value = '';
+};
+$('simgo').onclick = () => {
+  const u = $('simurl').value.trim();
+  if (!u) { $('simerr').textContent = 'Hãy nhập URL nhạc.'; return; }
+  loadSim(u, u, false);
+};
+$('simurl').onkeydown = e => { if (e.key === 'Enter') $('simgo').click(); };
+
+// --- âm tự tạo (Hz, dB) ---
+var toneOsc = null, toneGain = null, toneSpkG = null, toneOn = false, toneTimer = 0;
+const toneHz = () => Math.max(20, Math.min(audioCtx ? audioCtx.sampleRate / 2 - 100 : 20000, +$('tonehzn').value || 440));
+function toneAmp() { return Math.min(1, Math.SQRT2 * Math.pow(10, (+$('tonedb').value - offset) / 20)); }
+function toneUpdate() {
+  $('tonedbv').textContent = (+$('tonedb').value).toFixed(1) + ' dB';
+  const mx = offset - 3.01;
+  $('tonemax').textContent = 'Tối đa khoảng ' + mx.toFixed(1) + ' dB với hiệu chỉnh hiện tại.' + (+$('tonedb').value > mx ? ' Mức bạn chọn vượt quá nên sẽ bị cắt ở mức tối đa.' : '');
+  if (toneOn) {
+    toneOsc.frequency.setValueAtTime(toneHz(), audioCtx.currentTime);
+    toneGain.gain.setValueAtTime(toneAmp(), audioCtx.currentTime);
+    toneSpkG.gain.value = $('tonespk').checked ? .25 : 0;
+  }
+}
+$('tonehz').oninput = () => { $('tonehzn').value = Math.round(20 * Math.pow(10, 3 * $('tonehz').value / 1000)); toneUpdate(); };
+$('tonehzn').oninput = () => {
+  const h = Math.max(20, Math.min(20000, +$('tonehzn').value || 20));
+  $('tonehz').value = Math.round(1000 * Math.log10(h / 20) / 3); toneUpdate();
+};
+$('tonehzn').onchange = () => { $('tonehzn').value = Math.round(Math.max(20, Math.min(20000, +$('tonehzn').value || 440))); toneUpdate(); };
+$('tonedb').oninput = toneUpdate; $('tonespk').onchange = toneUpdate;
+function toneStop() {
+  clearInterval(toneTimer);
+  if (toneOsc) { try { toneOsc.stop(); } catch (e) {} toneOsc.disconnect(); }
+  toneGain && toneGain.disconnect(); toneSpkG && toneSpkG.disconnect();
+  toneOsc = toneGain = toneSpkG = null; toneOn = false;
+  $('tonego').textContent = '▶ Phát âm tự tạo';
+}
+async function toneStart() {
+  await ensureCtx();
+  teardownSim(); stopMic();
+  toneOsc = audioCtx.createOscillator(); toneOsc.type = 'sine';
+  toneGain = audioCtx.createGain(); toneSpkG = audioCtx.createGain();
+  toneOsc.connect(toneGain); toneGain.connect(analyser);
+  toneGain.connect(toneSpkG); toneSpkG.connect(audioCtx.destination);
+  toneOn = true; toneUpdate(); toneOsc.start();
+  toneTimer = setInterval(toneUpdate, 250);   // theo kịp khi đổi hiệu chỉnh độ lệch
+  srcKind = 'sim'; engineOn(); setSrcUI();
+  $('simctl').classList.add('hide');
+  $('tonego').textContent = '⏹ Dừng âm tự tạo';
+}
+$('tonego').onclick = () => {
+  if (toneOn) { toneStop(); srcKind = 'none'; engineOff(); setSrcUI(); } else toneStart();
+};
+toneUpdate();
+
+function teardownSim() {
+  toneStop();
+  if (simEl) {
+    simEl.onerror = simEl.onloadedmetadata = simEl.ontimeupdate = simEl.onended = simEl.onplay = simEl.onpause = null;
+    simEl.pause(); simEl.removeAttribute('src'); simEl.load();
+  }
+  simNode && simNode.disconnect();
+  simGain && simGain.disconnect();
+  simBlob && URL.revokeObjectURL(simBlob);
+  simEl = simNode = simGain = simBlob = null; simSpkOn = false;
+  if (srcKind === 'sim') { srcKind = 'none'; setSrcUI(); }
+}
+function applySimVol() {
+  const v = +$('simvol').value;
+  $('simvv').textContent = v + '%';
+  simGain && (simGain.gain.value = v / 100);
+}
+function applySimSpk() {
+  if (!simGain) return;
+  const want = $('simspk').checked;
+  if (want && !simSpkOn) simGain.connect(audioCtx.destination);
+  if (!want && simSpkOn) simGain.disconnect(audioCtx.destination);
+  simSpkOn = want;
+}
+async function loadSim(url, name, isFile) {
+  $('simerr').textContent = '';
+  await ensureCtx();
+  const hadSim = srcKind === 'sim';
+  teardownSim();
+  if (hadSim && !micStream) engineOff();
+  const a = new Audio();
+  if (!isFile) a.crossOrigin = 'anonymous';
+  a.preload = 'auto';
+  a.loop = $('simloop').checked;
+  simEl = a; simBlob = isFile ? url : null;
+  a.onerror = () => {
+    $('simerr').textContent = isFile ? 'Không đọc được file này (không phải âm thanh được hỗ trợ).'
+      : 'Không tải được URL (sai địa chỉ hoặc máy chủ không cho phép CORS). Hãy tải file về rồi chọn file.';
+    teardownSim();
+  };
+  a.onloadedmetadata = () => {
+    stopMic();                               // chọn xong -> tắt micro
+    simNode = audioCtx.createMediaElementSource(a);
+    simGain = audioCtx.createGain();
+    simNode.connect(simGain); simGain.connect(analyser);
+    simSpkOn = false; applySimSpk(); applySimVol();
+    srcKind = 'sim';
+    $('simname').textContent = '🎵 ' + name;
+    $('simtime').textContent = '0:00 / ' + fmtT(a.duration);
+    engineOn(); setSrcUI();
+    a.play().catch(() => { $('simerr').textContent = 'Nhấn ▶ để phát.'; });
+  };
+  a.ontimeupdate = () => {
+    if (!seeking && isFinite(a.duration) && a.duration > 0) $('simseek').value = a.currentTime / a.duration * 1000;
+    $('simtime').textContent = fmtT(a.currentTime) + ' / ' + fmtT(a.duration);
+  };
+  a.onplay = () => { $('simplay').textContent = '❚❚ Tạm dừng'; };
+  a.onpause = () => { $('simplay').textContent = '▶ Phát'; };
+  a.onended = () => { $('simplay').textContent = '▶ Phát'; };
+  a.src = url;
+}
+$('simplay').onclick = () => { if (simEl) simEl.paused ? simEl.play() : simEl.pause(); };
+$('simseek').onpointerdown = () => { seeking = true; };
+$('simseek').onpointerup = () => { seeking = false; };
+$('simseek').oninput = e => {
+  if (simEl && isFinite(simEl.duration)) simEl.currentTime = e.target.value / 1000 * simEl.duration;
+};
+$('simvol').oninput = applySimVol;
+$('simloop').onchange = e => { simEl && (simEl.loop = e.target.checked); };
+$('simspk').onchange = applySimSpk;
+$('simstop').onclick = () => { teardownSim(); srcKind = 'none'; engineOff(); setSrcUI(); };
+
+const colorFor = (v, max) => { const p = v / max; return p < .4 ? '#22c55e' : p < .7 ? '#eab308' : '#ef4444'; };
+const setArc = (el, v, max) => el.setAttribute('stroke-dasharray', (v / max * 100) + ' 100');
+
+function bandDb(lo, hi) {
+  const hz = audioCtx.sampleRate / analyser.fftSize;
+  const a = Math.max(1, Math.floor(lo / hz)), b = Math.min(fbuf.length - 1, Math.ceil(hi / hz));
+  let p = 0;
+  for (let i = a; i <= b; i++) p += Math.pow(10, fbuf[i] / 10);
+  return 10 * Math.log10(Math.max(p, 1e-12));
+}
+
+function loop() {
+  if (!running) return;
+  analyser.getFloatTimeDomainData(tbuf);
+  let s = 0;
+  for (let i = 0; i < tbuf.length; i++) s += tbuf[i] * tbuf[i];
+  const dbfs = 20 * Math.log10(Math.max(Math.sqrt(s / tbuf.length), 1e-8));
+  const raw = dbfs + offset;
+  sm = sm * 0.8 + raw * 0.2;
+  hudN = clamp(sm, 0, 150);
+  if (mode === 1) hudV = loudValue(sm);
+
+  if (mode === 1) {
+    analyser.getFloatFrequencyData(fbuf);
+    const k = .75;
+    smB = smB * k + (bandDb(20, 250) + offset) * (1 - k);
+    smM = smM * k + (bandDb(250, 4000) + offset) * (1 - k);
+    smT = smT * k + (bandDb(4000, 16000) + offset) * (1 - k);
+    updateNormal(clamp(sm, 0, 150));
+  } else {
+    const n = clamp(sm, 0, 150), v = loudValue(sm);
+    curLoud = v; hudV = v;
+    trackLoud(v, n);
+    if (mode === 2) updateLoud(v, n); else updatePreview(v, n);
+  }
+  raf = requestAnimationFrame(loop);
+}
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+// Cổng tiếng nói: dưới ngưỡng (đo thường, đã hiệu chỉnh) thì tab Luyện đọc to về 0
+let GATE = 50, gateOpen = false, lv = 0;
+function loudValue(x) {
+  if (gateOpen ? x < GATE - 2 : x >= GATE) gateOpen = !gateOpen;   // trễ 2 dB để không nhấp nháy
+  if (gateOpen) lv = clamp(loudMap(x), 0, 100);
+  else { lv *= 0.6; if (lv < 0.3) lv = 0; }                        // tụt nhanh về 0
+  return lv;
+}
+function cleanLev(a, def) {
+  if (!Array.isArray(a) || a.length !== def.length) return def.map(x => x.slice());
+  const out = []; let prev = -Infinity;
+  for (let i = 0; i < a.length; i++) {
+    const r = a[i]; if (!Array.isArray(r)) return def.map(x => x.slice());
+    const last = i === a.length - 1;
+    const t = last ? def[i][0] : +r[0], txt = typeof r[1] === 'string' ? r[1].trim().slice(0, 60) : '';
+    if (!txt || !isFinite(t) || t <= prev) return def.map(x => x.slice());
+    out.push([t, txt]); prev = t;
+  }
+  return out;
+}
+function setLevels(target, src) { target.length = 0; src.forEach(r => target.push([r[0], r[1]])); }
+function buildLabels() {
+  [['lab1rows', levels1], ['lab2rows', levels2]].forEach(([id, arr]) => {
+    const box = $(id); box.innerHTML = '';
+    arr.forEach((r, i) => {
+      const last = i === arr.length - 1, row = document.createElement('div');
+      row.style.cssText = 'display:flex;gap:6px;align-items:center;margin:0 0 6px';
+      const lab = document.createElement('span'); lab.style.cssText = 'flex:none;width:78px;font-size:calc(13px * var(--fs));color:var(--muted)';
+      lab.textContent = last ? 'còn lại' : 'dưới (dB)';
+      row.appendChild(lab);
+      if (!last) {
+        const num = document.createElement('input'); num.type = 'number'; num.className = 'inp'; num.step = '1'; num.value = r[0];
+        num.style.cssText = 'flex:none;width:72px'; num.dataset.i = i; num.dataset.k = '0'; row.appendChild(num);
+      }
+      const t = document.createElement('input'); t.type = 'text'; t.className = 'inp'; t.maxLength = 60; t.value = r[1];
+      t.style.cssText = 'flex:1;min-width:0'; t.dataset.i = i; t.dataset.k = '1'; row.appendChild(t);
+      box.appendChild(row);
+    });
+    box.oninput = e => {
+      const el = e.target, i = +el.dataset.i; if (isNaN(i)) return;
+      const v = el.dataset.k === '0' ? parseFloat(el.value) : el.value;
+      const prev = i > 0 ? arr[i - 1][0] : -Infinity, nextV = arr[i + 1] ? arr[i + 1][0] : Infinity;
+      let err = '';
+      if (el.dataset.k === '0') {
+        if (!isFinite(v)) err = 'Nhập số cho mốc dB.';
+        else if (v <= prev || v >= nextV) err = 'Mốc dB phải lớn hơn dòng trên và nhỏ hơn dòng dưới.';
+        else arr[i][0] = v;
+      } else {
+        if (!v.trim()) err = 'Nhãn không được để trống.';
+        else arr[i][1] = v.trim().slice(0, 60);
+      }
+      el.style.borderColor = err ? 'var(--bad, #ef4444)' : '';
+      $('laberr').textContent = err;
+      if (!err) { saveSettings(); refreshLabel(); }
+    };
+  });
+}
+function refreshLabel() {
+  if (srcKind === 'none') return;
+  try { $('lvl1').textContent = levels1.find(l => lastNormalV < l[0])[1]; $('lvl2').textContent = levels2.find(l => lastLoudV < l[0])[1]; } catch (e) {}
+}
+let lastNormalV = 0, lastLoudV = 0;
+$('labreset').onclick = () => { setLevels(levels1, LEV_DEF.l1); setLevels(levels2, LEV_DEF.l2); swapLevelDefaults(); $('laberr').textContent = ''; saveSettings(); refreshLabel(); };
+function updatePreview(v, n) {
+  $('pv').textContent = v.toFixed(1);
+  $('pv').style.color = colorFor(v, 100);
+  $('pvbar').style.width = v + '%';
+  $('pvn').textContent = n.toFixed(1);
+  $('pvs').textContent = gateOpen ? '🗣️ Có tiếng' : '🔇 Im lặng';
+  $('pvnb').style.width = (n / 150 * 100) + '%';
+}
+$('gate').oninput = () => {
+  GATE = +$('gate').value;
+  $('ggv').textContent = GATE.toFixed(1) + ' dB';
+  $('pvg').textContent = GATE.toFixed(1);
+  $('pvgm').style.left = (GATE / 150 * 100) + '%';
+  saveSettings();
+};
+$('gate').oninput();
+// Chế độ đọc to: từ 40 dB trở lên nhân hệ số 1.25 -> chỉ cần ~88 dB (đo thường) là chạm 100 dB
+let LOUD_START = 40, LOUD_GAIN = 1.25;
+const loudMap = v => v <= LOUD_START ? v : LOUD_START + (v - LOUD_START) * LOUD_GAIN;
+function setLoud() {
+  LOUD_GAIN = +$('gain').value; LOUD_START = +$('lstart').value;
+  $('gv').textContent = LOUD_GAIN.toFixed(2);
+  $('sv').textContent = LOUD_START + ' dB';
+  const need = LOUD_START + (100 - LOUD_START) / LOUD_GAIN;
+  $('lnote').textContent = 'Tab Đo thường cần 100 dB mới đạt 100; ở đây chỉ cần khoảng ' + need.toFixed(1) + ' dB (đo thường) là đạt 100 dB.';
+  saveSettings();
+}
+$('gain').oninput = setLoud; $('lstart').oninput = setLoud;
+setLoud();
+
+// ===== Nhánh 1 =====
+const levels1 = LEV_DEF.l1.map(x => x.slice());
+let st = {min: Infinity, max: -Infinity, sum: 0, n: 0}, hist = [];
+$('reset').onclick = () => { st = {min: Infinity, max: -Infinity, sum: 0, n: 0}; hist = []; showStats(); };
+const cv = $('chart'), ctx = cv.getContext('2d');
+
+function updateNormal(v) {
+  $('db1').textContent = v.toFixed(1);
+  $('db1').style.color = colorFor(v, 150);
+  $('db1').classList.toggle('hot', v >= 100);
+  setArc($('arc1'), v, 150);
+  lastNormalV = v; $('lvl1').textContent = levels1.find(l => v < l[0])[1];
+  st.min = Math.min(st.min, v); st.max = Math.max(st.max, v);
+  st.sum += v; st.n++;
+  hist.push(v); if (hist.length > 150) hist.shift();
+  const bars = [['bb','bv',smB],['bm','mv',smM],['bt','tv',smT]];
+  for (const [b, t, x] of bars) {
+    const c = clamp(x, 0, 150);
+    $(b).style.width = (c / 150 * 100) + '%';
+    $(t).textContent = c.toFixed(1);
+  }
+  showStats(); draw();
+}
+function showStats() {
+  const f = x => st.n ? x.toFixed(1) : '--';
+  $('min').textContent = f(st.min);
+  $('max').textContent = f(st.max);
+  $('avg').textContent = st.n ? (st.sum / st.n).toFixed(1) : '--';
+  if (!st.n) { $('db1').textContent = '--'; setArc($('arc1'), 0, 150); draw(); }
+}
+const cssv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function draw() {
+  const dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (!w) return;
+  cv.width = w * dpr; cv.height = h * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  ctx.strokeStyle = cssv('--line'); ctx.fillStyle = cssv('--muted'); ctx.font = '10px sans-serif';
+  [0, 75, 150].forEach(g => {
+    const y = h - (g / 150) * (h - 4) - 2;
+    ctx.beginPath(); ctx.moveTo(26, y); ctx.lineTo(w, y); ctx.stroke();
+    ctx.fillText(g, 2, y + 3);
+  });
+  if (hist.length < 2) return;
+  ctx.beginPath();
+  hist.forEach((v, i) => {
+    const x = 26 + (i / 149) * (w - 26);
+    const y = h - (v / 150) * (h - 4) - 2;
+    i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+  });
+  ctx.strokeStyle = colorFor(hist[hist.length - 1], 150); ctx.lineWidth = 2; ctx.stroke();
+  ctx.lineWidth = 1;
+}
+draw();
+window.addEventListener('resize', draw);
+
+// ===== Nhánh 2 =====
+let peak = 0, best = 0;
+const levels2 = LEV_DEF.l2.map(x => x.slice());
+$('rpeak').onclick = $('rpeak2').onclick = () => { peak = 0; peakN = 0; $('peak').textContent = '--'; $('pn').textContent = $('pl').textContent = $('pd').textContent = '--'; };
+
+let peakN = 0;
+const sg = d => (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(1);
+function updateLoud(v, n) {
+  $('db2').textContent = v.toFixed(1);
+  $('db2').style.color = colorFor(v, 100);
+  $('db2').classList.toggle('hot', v >= 90);
+  setArc($('arc2'), v, 100);
+  lastLoudV = v; $('lvl2').textContent = levels2.find(l => v < l[0])[1];
+  if (target) {
+    $('progi').style.width = v + '%';
+    if (v >= target) win();
+  }
+}
+function trackLoud(v, n) {
+  if (v > peak) { peak = v; $('peak').textContent = v.toFixed(1); }
+  if (n > peakN) peakN = n;
+  $('cn').textContent = n.toFixed(1);
+  $('cl').textContent = v.toFixed(1);
+  $('cd').textContent = sg(v - n);
+  $('pn').textContent = peakN.toFixed(1);
+  $('pl').textContent = peak.toFixed(1);
+  $('pd').textContent = sg(peak - peakN);
+  if (v > best) { best = v; $('best').textContent = v.toFixed(1); }
+}
+
+// ===== Vòng quay =====
+// Mỗi ô: {label, db} (db = null nghĩa là ô không có thử thách dB)
+let slices = [40, 50, 60, 70, 80, 90, 95, 100].map(x => ({label: String(x), db: x}));
+const WS = {mode: 'db', pal: 'rainbow', c1: '#3b82f6', c2: '#f59e0b', style: 'classic', tcolor: 'auto', ts: 100, hub: 'dB', dur: 4.2};
+const PALS = {
+  rainbow: ['#22c55e','#84cc16','#eab308','#f59e0b','#f97316','#ef4444','#dc2626','#a855f7'],
+  pastel: ['#fca5a5','#fcd34d','#86efac','#93c5fd','#c4b5fd','#f9a8d4'],
+  cool: ['#0ea5e9','#06b6d4','#14b8a6','#3b82f6','#6366f1','#8b5cf6'],
+  warm: ['#ef4444','#f97316','#f59e0b','#eab308','#fb7185','#dc2626'],
+  mono: ['#1d4ed8','#2563eb','#3b82f6','#60a5fa'],
+  bw: ['#111827','#f9fafb']
+};
+const wc = $('wheel'), wx = wc.getContext('2d');
+let N = slices.length, SEG = Math.PI * 2 / N;
+function setSlices(a) { slices = a; N = a.length; SEG = Math.PI * 2 / N; drawWheel(); }
+let rot = 0, spinning = false, target = 0, curLabel = '', score = 0, streak = 0;
+
+function sliceColor(i) {
+  const pal = WS.pal === 'custom' ? [WS.c1, WS.c2] : PALS[WS.pal] || PALS.rainbow;
+  if (pal.length === 2 && N % 2 === 1 && i === N - 1) return '#9ca3af';   // tránh 2 ô cuối trùng màu
+  return pal[i % pal.length];
+}
+function textOn(hex) {
+  if (WS.tcolor === 'white') return '#fff';
+  if (WS.tcolor === 'black') return '#111';
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex); if (!m) return '#fff';
+  const v = parseInt(m[1], 16), L = 0.299 * (v >> 16) + 0.587 * ((v >> 8) & 255) + 0.114 * (v & 255);
+  return L > 150 ? '#111' : '#fff';
+}
+function drawWheel() {
+  const R = wc.width / 2, rim = WS.style === 'lights' ? 34 : 6;
+  wx.clearRect(0, 0, wc.width, wc.height);
+  wx.save(); wx.translate(R, R); wx.rotate(rot);
+  for (let i = 0; i < N; i++) {
+    const col = sliceColor(i);
+    wx.beginPath(); wx.moveTo(0, 0);
+    wx.arc(0, 0, R - rim, i * SEG, (i + 1) * SEG); wx.closePath();
+    wx.fillStyle = col; wx.fill();
+    if (WS.style === 'shade') {
+      const g = wx.createRadialGradient(0, 0, 0, 0, 0, R - rim);
+      g.addColorStop(0, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(0,0,0,.30)');
+      wx.fillStyle = g; wx.fill();
+    }
+    if (WS.style !== 'flat') { wx.strokeStyle = cssv('--card'); wx.lineWidth = WS.style === 'lights' ? 6 : 4; wx.stroke(); }
+    const label = slices[i].label;
+    const base = label.length <= 3 ? 44 : label.length <= 8 ? 32 : 26;
+    wx.save(); wx.rotate(i * SEG + SEG / 2);
+    wx.fillStyle = textOn(col); wx.font = 'bold ' + Math.round(base * WS.ts / 100) + 'px sans-serif';
+    wx.textAlign = 'right'; wx.textBaseline = 'middle';
+    wx.fillText(label, R - rim - 30, 0, (R - rim) * 0.66);
+    wx.restore();
+  }
+  if (WS.style === 'lights') {   // vòng viền + chấm đèn
+    wx.beginPath(); wx.arc(0, 0, R - 17, 0, 7); wx.strokeStyle = cssv('--text'); wx.lineWidth = 30; wx.stroke();
+    const k = Math.max(12, N * 3);
+    for (let i = 0; i < k; i++) {
+      const a = i / k * Math.PI * 2;
+      wx.beginPath(); wx.arc(Math.cos(a) * (R - 17), Math.sin(a) * (R - 17), 5, 0, 7);
+      wx.fillStyle = i % 2 ? '#fde047' : '#fff'; wx.fill();
+    }
+  }
+  wx.restore();
+  wx.beginPath(); wx.arc(R, R, 28, 0, 7); wx.fillStyle = cssv('--text'); wx.fill();
+  wx.fillStyle = cssv('--card'); wx.font = 'bold ' + (WS.hub.length > 2 ? 15 : 20) + 'px sans-serif'; wx.textAlign = 'center'; wx.textBaseline = 'middle';
+  wx.fillText(WS.hub, R, R);
+}
+drawWheel();
+let _t = 'auto'; try { _t = localStorage.getItem('dbTheme') || 'auto'; } catch (e) {}
+setTheme(_t, false);
+
+// ===== Đổi quà bằng điểm =====
+const DEF_REWARDS = 'Kẹo ngọt 🍬 | 50\nLy trà sữa 🧋 | 150\nPhiếu miễn rửa chén | 300\nQuà bí mật 🎁 | 500';
+let rewards = [], gHist = [], rcount = 0, ptsResetT = 0;
+try {
+  const o = JSON.parse(localStorage.getItem('dbPts') || 'null');
+  if (o) {
+    score = Math.max(0, Math.floor(+o.score || 0)); rcount = Math.max(0, Math.floor(+o.rcount || 0));
+    if (Array.isArray(o.gHist)) gHist = o.gHist.slice(0, 20).filter(h => h && typeof h.n === 'string').map(h => ({n: h.n.slice(0, 30), c: +h.c || 0, t: +h.t || 0}));
+  }
+} catch (e) {}
+function parseRewards(txt) {
+  const out = [];
+  for (const raw of txt.split('\n')) {
+    const line = raw.trim(); if (!line) continue;
+    const i = line.lastIndexOf('|');
+    if (i < 0) return {err: 'Dòng "' + line.slice(0, 20) + '" thiếu dấu | và số điểm.'};
+    const n = line.slice(0, i).trim().slice(0, 30), c = Math.round(Number(line.slice(i + 1)));
+    if (!n) return {err: 'Có dòng bị thiếu tên quà.'};
+    if (!isFinite(c) || c < 1 || c > 99999) return {err: 'Điểm của "' + n + '" phải từ 1 đến 99999.'};
+    out.push({n, c});
+  }
+  if (out.length < 1 || out.length > 20) return {err: 'Cần 1–20 món quà (hiện có ' + out.length + ').'};
+  return {items: out};
+}
+function renderGifts() {
+  const box = $('gifts'); box.textContent = '';
+  rewards.forEach((g, i) => {
+    const row = document.createElement('div'); row.className = 'grow';
+    const nm = document.createElement('div'); nm.className = 'gname'; nm.textContent = g.n;
+    const cs = document.createElement('div'); cs.className = 'gcost';
+    const need = g.c - score;
+    cs.textContent = g.c + ' điểm' + (need > 0 ? ' · còn thiếu ' + need : ' · đủ điểm');
+    const bt = document.createElement('button'); bt.className = 'blue gbtn'; bt.textContent = 'Đổi'; bt.disabled = need > 0;
+    bt.onclick = () => redeem(i);
+    const pr = document.createElement('div'); pr.className = 'prog'; pr.style.cssText = 'height:6px;margin:4px 0 0;grid-column:1';
+    const bar = document.createElement('i'); bar.style.width = Math.min(100, score / g.c * 100) + '%'; pr.appendChild(bar);
+    row.append(nm, bt, cs, pr);
+    box.appendChild(row);
+  });
+}
+const pad2 = n => String(n).padStart(2, '0');
+function renderHist() {
+  $('gcount').textContent = rcount;
+  $('ghist').textContent = '';
+  if (!gHist.length) { $('ghist').textContent = 'Chưa đổi quà nào.'; return; }
+  gHist.slice(0, 8).forEach(h => {
+    const d = new Date(h.t), div = document.createElement('div');
+    div.textContent = pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ' ' + pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1) + ' — ' + h.n + ' (−' + h.c + ' điểm)';
+    $('ghist').appendChild(div);
+  });
+}
+function setScore(save = true) {
+  $('score').textContent = score; $('pts').textContent = score;
+  renderGifts(); renderHist();
+  if (save) { try { localStorage.setItem('dbPts', JSON.stringify({score, rcount, gHist})); } catch (e) {} }
+}
+function redeem(i) {
+  const g = rewards[i]; if (!g || score < g.c) return;
+  score -= g.c; rcount++; gHist.unshift({n: g.n, c: g.c, t: Date.now()}); gHist = gHist.slice(0, 20);
+  $('gmsg').textContent = '✅ Đã đổi "' + g.n + '" (−' + g.c + ' điểm). Còn ' + score + ' điểm.';
+  setScore();
+  pop($('pts')); pop($('gcount')); confetti($('gifts'));
+}
+function applyRewards() {
+  const r = parseRewards($('wrewards').value);
+  if (r.items) { rewards = r.items; $('wrerr').textContent = ''; renderGifts(); } else $('wrerr').textContent = r.err;
+  saveSettings();
+}
+$('wrewards').oninput = applyRewards;
+$('ptsreset').onclick = () => {
+  const now = Date.now();
+  if (now - ptsResetT > 3000) { ptsResetT = now; $('ptsreset').textContent = 'Bấm lần nữa để xác nhận xóa điểm và lịch sử'; setTimeout(() => { $('ptsreset').textContent = '↺ Đặt điểm và lịch sử về 0'; }, 3000); return; }
+  ptsResetT = 0; score = 0; rcount = 0; gHist = []; $('gmsg').textContent = '';
+  $('ptsreset').textContent = '↺ Đặt điểm và lịch sử về 0'; setScore();
+};
+$('wrewards').value = DEF_REWARDS; rewards = parseRewards(DEF_REWARDS).items;
+setScore(false);
+
+// ===== Chong chóng =====
+let pwLastAvail = 0;
+let PW = {blades: 6, maxsp: 3, sens: 60, per: 10, req: false};
+let curLoud = 0, pwAngle = 0, pwOmega = 0, pwTurns = 0, pwUsed = 0, pwTest = null, pwLast = performance.now(), pwDirty = false, pwShowT = 0;
+try { const o = JSON.parse(localStorage.getItem('dbPw') || 'null'); if (o) { pwTurns = Math.max(0, +o.turns || 0); pwUsed = Math.max(0, +o.used || 0); } } catch (e) {}
+const pwThr = () => 90 - PW.sens * 0.8;
+const pwAvail = () => Math.max(0, Math.floor(pwTurns / PW.per) - pwUsed);
+const PW_COLS = ['#ef4444', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7', '#ec4899'];
+function buildPinwheel() {
+  const g = $('pwr'), n = PW.blades, th = Math.min(60, 360 / n * 0.9) * Math.PI / 180, L = 84;
+  let h = '';
+  for (let i = 0; i < n; i++) {
+    h += '<path d="M0 0 L0 ' + (-L) + ' L' + (L * Math.sin(th)).toFixed(1) + ' ' + (-L * Math.cos(th)).toFixed(1) +
+      ' Z" fill="' + PW_COLS[i % PW_COLS.length] + '" stroke="#0003" stroke-width="1" transform="rotate(' + (i * 360 / n) + ')"/>';
+  }
+  g.innerHTML = h;
+}
+function pwShow() {
+  $('pwt').textContent = Math.floor(pwTurns);
+  { const a = pwAvail(); if (a > pwLastAvail) pop($('pws')); pwLastAvail = a; $('pws').textContent = a; }
+  $('ck3').textContent = pwTurns >= 1 ? '✓' : '○';
+}
+function parseTargets(str) {
+  const a = str.split(/[\s,;]+/).filter(Boolean).map(Number);
+  if (a.length < 2 || a.length > 12 || a.some(x => !isFinite(x) || x < 10 || x > 100)) return null;
+  return a.map(Math.round);
+}
+let lastTargets = '40,50,60,70,80,90,95,100';
+function parseCustom(txt) {
+  const out = [];
+  for (const raw of txt.split('\n')) {
+    const line = raw.trim(); if (!line) continue;
+    const parts = line.split('|');
+    const label = parts[0].trim().slice(0, 24);
+    if (!label) return {err: 'Có dòng bị thiếu nhãn.'};
+    let db = null;
+    if (parts.length > 1 && parts[1].trim() !== '') {
+      db = Math.round(Number(parts[1]));
+      if (!isFinite(db) || db < 10 || db > 100) return {err: 'Số dB sau dấu | phải từ 10 đến 100 (dòng "' + label + '").'};
+    }
+    out.push({label, db});
+  }
+  if (out.length < 2 || out.length > 12) return {err: 'Cần 2–12 dòng (hiện có ' + out.length + ').'};
+  return {items: out};
+}
+function applyWheelCfg() {
+  WS.mode = $('wmode').value; WS.pal = $('wpal').value; WS.c1 = $('wc1').value; WS.c2 = $('wc2').value;
+  WS.style = $('wstyle').value; WS.tcolor = $('wtcolor').value; WS.ts = +$('wts').value;
+  WS.hub = $('whub').value.slice(0, 4); WS.dur = +$('wdur').value;
+  $('wtsv').textContent = WS.ts + '%'; $('wdurv').textContent = WS.dur.toFixed(1);
+  $('wcustomwrap').classList.toggle('hide', WS.mode !== 'custom');
+  $('wcolors').classList.toggle('hide', WS.pal !== 'custom');
+  $('wcolors').style.display = WS.pal === 'custom' ? 'grid' : '';
+  let arr = null;
+  $('werr').textContent = ''; $('wcerr').textContent = '';
+  const t = parseTargets($('wtargets').value);
+  if (t) lastTargets = $('wtargets').value;
+  else $('werr').textContent = 'Danh sách không hợp lệ: cần 2–12 số từ 10 đến 100, cách nhau bằng dấu phẩy.';
+  if (WS.mode === 'db') { if (t) arr = t.map(x => ({label: String(x), db: x})); }
+  else { const c = parseCustom($('wcustom').value); if (c.items) arr = c.items; else $('wcerr').textContent = c.err; }
+  if (arr && JSON.stringify(arr) !== JSON.stringify(slices)) setSlices(arr); else drawWheel();
+}
+function applyPw() {
+  PW.blades = +$('pwb').value; PW.maxsp = +$('pwm').value; PW.sens = +$('pwsens').value;
+  PW.per = +$('pwp').value; PW.req = $('wreq').checked;
+  $('pwbv').textContent = PW.blades; $('pwmv').textContent = PW.maxsp;
+  $('pwpv').textContent = PW.per;
+  $('sensv').textContent = PW.sens + '% · quay khi ≥ ' + pwThr().toFixed(0) + ' dB';
+  buildPinwheel(); pwShow();
+  applyWheelCfg();
+  saveSettings();
+}
+for (const id of ['pwb', 'pwm', 'pwsens', 'pwp']) $(id).oninput = applyPw;
+for (const id of ['wtargets', 'wreq', 'wmode', 'wcustom', 'wpal', 'wc1', 'wc2', 'wstyle', 'wtcolor', 'wts', 'whub', 'wdur']) { $(id).oninput = applyPw; $(id).onchange = applyPw; }
+document.querySelectorAll('.ib').forEach(b => b.onclick = () => $('hint' + b.dataset.i).classList.toggle('hide'));
+$('stepmic').onclick = () => { if (srcKind === 'mic') $('btn').click(); else startMic(); };
+$('pwreset').onclick = () => { pwTurns = 0; pwUsed = 0; pwDirty = true; pwShow(); };
+$('pwtestbtn').onclick = () => {
+  if (pwTest) return;
+  pwTest = {t0: performance.now(), dur: 4000, peak: 0};
+  $('pwtestbtn').disabled = true;
+  $('pwtest').textContent = '🧪 Đang kiểm tra: mô phỏng âm thanh 0 → 100 → 0 dB...';
+};
+function pwFrame(now) {
+  const dt = Math.min(0.1, (now - pwLast) / 1000); pwLast = now;
+  const testing = !!pwTest;
+  let vin = 0;
+  if (testing) {
+    const t = (now - pwTest.t0) / pwTest.dur;
+    if (t >= 1) {
+      $('pwtest').textContent = pwTest.peak > 0.05 ? '✅ Chong chóng hoạt động tốt (tối đa ' + pwTest.peak.toFixed(1) + ' vòng/giây, quay khi ≥ ' + pwThr().toFixed(0) + ' dB).'
+        : '⚠️ Chong chóng không quay: hãy tăng độ nhạy ở bước 04.';
+      $('pwtestbtn').disabled = false; pwTest = null;
+    } else vin = 100 * (1 - Math.abs(2 * t - 1));
+  } else if (running && mode === 2) vin = curLoud;
+  const thr = pwThr();
+  const f = clamp((vin - thr) / Math.max(1, 100 - thr), 0, 1);
+  pwOmega += (PW.maxsp * f - pwOmega) * Math.min(1, dt * 6);
+  pwAngle = (pwAngle + pwOmega * 360 * dt) % 360;
+  if (pwTest && pwOmega > pwTest.peak) pwTest.peak = pwOmega;
+  if (mode === 2) {
+    $('pwr').setAttribute('transform', 'rotate(' + pwAngle.toFixed(1) + ')');
+    $('pwdb').textContent = (testing || running) ? vin.toFixed(1) : '--';
+    $('pwsp').textContent = pwOmega.toFixed(1);
+    if (!testing && running) {
+      pwTurns += pwOmega * dt;
+      if (now - pwShowT > 250) { pwShowT = now; pwShow(); }
+      pwDirty = true;
+    }
+  }
+  requestAnimationFrame(pwFrame);
+}
+requestAnimationFrame(pwFrame);
+setInterval(() => {
+  if (!pwDirty) return; pwDirty = false;
+  try { localStorage.setItem('dbPw', JSON.stringify({turns: pwTurns, used: pwUsed})); } catch (e) {}
+}, 3000);
+
+// ===== Nút Thiết lập (ngăn kéo bên phải) =====
+$('setupbtn').onclick = () => {
+  const d = $('setup');
+  if (d.open) d.close(); else if (d.show) d.show(); else d.setAttribute('open', '');
+};
+$('setupclose').onclick = () => $('setup').close();
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('setup').open) $('setup').close(); });
+
+// ===== Hướng dẫn =====
+$('guidebtn').onclick = () => { const d = $('guide'); d.showModal ? d.showModal() : d.setAttribute('open', ''); };
+$('guideclose').onclick = () => $('guide').close();
+$('guide').addEventListener('click', e => { if (e.target === $('guide')) $('guide').close(); });
+
+// ===== Font chữ =====
+const SYS = 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+const FONTS = {
+  sys: ['Mặc định hệ thống', SYS],
+  arial: ['Arial', 'Arial,Helvetica,sans-serif'],
+  verdana: ['Verdana', 'Verdana,Geneva,sans-serif'],
+  tahoma: ['Tahoma', 'Tahoma,Geneva,sans-serif'],
+  trebuchet: ['Trebuchet MS', '"Trebuchet MS",sans-serif'],
+  georgia: ['Georgia (có chân)', 'Georgia,serif'],
+  times: ['Times New Roman (có chân)', '"Times New Roman",Times,serif'],
+  mono: ['Đơn cách hiện đại', 'ui-monospace,Menlo,Consolas,monospace'],
+  courier: ['Courier New (đơn cách)', '"Courier New",monospace'],
+  comic: ['Comic Sans MS', '"Comic Sans MS","Comic Neue",cursive']
+};
+for (const k in FONTS) { const o = document.createElement('option'); o.value = k; o.textContent = FONTS[k][0]; $('fontsel').appendChild(o); }
+let fontFile = null;   // {name, url}
+function addFileOption(name) {
+  let o = $('fontsel').querySelector('option[value=file]');
+  if (!o) { o = document.createElement('option'); o.value = 'file'; $('fontsel').appendChild(o); }
+  o.textContent = '📁 ' + name;
+}
+// Lưu file font trong IndexedDB (chứa được file lớn, không bị giới hạn ~5 MB như localStorage)
+const idb = {
+  open: () => new Promise((res, rej) => {
+    const q = indexedDB.open('dbMeter', 1);
+    q.onupgradeneeded = () => q.result.createObjectStore('kv');
+    q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error);
+  }),
+  async run(mode, fn) {
+    const d = await this.open();
+    return new Promise((res, rej) => {
+      const r = fn(d.transaction('kv', mode).objectStore('kv'));
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    });
+  },
+  get(k) { return this.run('readonly', st => st.get(k)); },
+  set(k, v) { return this.run('readwrite', st => st.put(v, k)); },
+  del(k) { return this.run('readwrite', st => st.delete(k)); }
+};
+const MAX_FONT = 10 * 1024 * 1024;   // 10 MB
+let fontOld = null;
+async function loadFontFile(buf, name) {
+  const ff = new FontFace('DBCustomFont', buf.slice(0));
+  await ff.load();
+  if (fontOld) document.fonts.delete(fontOld);
+  document.fonts.add(ff);
+  fontOld = ff;
+  fontFile = {name};
+  addFileOption(name);
+}
+function applyFont() {
+  const key = $('fontsel').value;
+  const custom = $('fontcustom').value.replace(/["'\\;{}<>]/g, '').trim();
+  let fam = FONTS[key] ? FONTS[key][1] : SYS;
+  if (key === 'file' && fontFile) fam = '"DBCustomFont",' + SYS;
+  if (custom) fam = '"' + custom + '",' + fam;
+  const root = document.documentElement.style;
+  root.setProperty('--font', fam);
+  root.setProperty('--fs', (+$('fontsize').value / 100));
+  $('fsv').textContent = $('fontsize').value + '%';
+  saveSettings();
+  setTimeout(() => { draw(); }, 50);
+}
+$('fontsel').onchange = $('fontsize').oninput = applyFont;
+$('fontcustom').oninput = applyFont;
+$('fontpick').onclick = () => $('fontfile').click();
+$('fontfile').onchange = e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  $('fonterr').textContent = '';
+  if (f.size > MAX_FONT) { $('fonterr').textContent = 'File font quá lớn (' + (f.size / 1048576).toFixed(1) + ' MB). Tối đa 10 MB.'; return; }
+  f.arrayBuffer().then(async buf => {
+    try {
+      await loadFontFile(buf, f.name);
+    } catch (err) { $('fonterr').textContent = 'Không đọc được file font này.'; return; }
+    $('fontsel').value = 'file';
+    applyFont();
+    idb.set('font', {name: f.name, buf}).catch(() => {
+      $('fonterr').textContent = 'Font đang dùng được nhưng trình duyệt không cho lưu, lần sau cần tải lại.'; });
+  });
+};
+
+// ===== Tải cài đặt đã lưu =====
+function applySettings(c) {
+  setAdj(c.adj);
+  $('gate').value = c.gate; $('gate').oninput();
+  $('gain').value = c.gain; $('lstart').value = c.start; setLoud();
+  $('fontsel').value = c.font; $('fontcustom').value = c.fcustom; $('fontsize').value = c.fscale; applyFont();
+  $('pwb').value = c.pwb; $('pwm').value = c.pwm; $('pwsens').value = c.sens; $('pwp').value = c.per;
+  $('wreq').checked = c.req; $('wtargets').value = c.targets;
+  $('wmode').value = c.wmode; $('wcustom').value = c.wcustom; $('wpal').value = c.wpal; $('wc1').value = c.wc1; $('wc2').value = c.wc2;
+  $('wstyle').value = c.wstyle; $('wtcolor').value = c.wtcolor; $('wts').value = c.wts; $('whub').value = c.whub; $('wdur').value = c.wdur;
+  $('wrewards').value = c.wrewards; applyRewards();
+  setLevels(levels1, c.lab1); setLevels(levels2, c.lab2); buildLabels();
+  applyPw();
+  curColor = c.color; $('cc1').value = c.cc1; $('cc2').value = c.cc2; applyColor();
+  setIcons(c.icons);
+  setAnim(c.anim);
+  setGlass(c.glass, c.gblur);
+  setNoSel(c.nosel);
+  setHud(c.hud, c.hudop);
+  setFps(c.fpsshow, c.fpsmax, c.fpsint, c.fpscap);
+  setTime(Math.round(c.tmin), Math.round(c.tmsec)); if (tmTotal() < 1000) setTime(10, 0);
+  bgMode = c.bgmode; bgDim = c.bgdim; bgBlur = c.bgblur; buildBgPick(); applyBg();
+  setLang(c.lang, true);
+}
+(function () {
+  let c = {...DEFAULTS};
+  try { localStorage.removeItem('dbFontData'); } catch (e) {}   // bản cũ
+  try {
+    const o = JSON.parse(localStorage.getItem('dbSettings') || 'null');
+    if (o && typeof o === 'object') {
+      const n = (v, lo, hi, d) => (typeof v === 'number' && isFinite(v)) ? Math.min(hi, Math.max(lo, v)) : d;
+      c = {adj: n(o.adj, -50, 50, 0), gate: n(o.gate, 0, 120, 50), gain: n(o.gain, 1, 3, 1.25), start: n(o.start, 0, 80, 40),
+        font: (typeof o.font === 'string' && (FONTS[o.font] || o.font === 'file')) ? o.font : 'sys',
+        fcustom: typeof o.fcustom === 'string' ? o.fcustom.slice(0, 60) : '',
+        fscale: n(o.fscale, 70, 150, 100),
+        pwb: Math.round(n(o.pwb, 3, 10, 6)), pwm: n(o.pwm, 1, 8, 3), sens: n(o.sens, 1, 100, 60), per: n(o.per, 5, 100, 10),
+        req: o.req === true, targets: (typeof o.targets === 'string' && parseTargets(o.targets)) ? o.targets : DEFAULTS.targets,
+        wmode: o.wmode === 'custom' ? 'custom' : 'db',
+        wcustom: typeof o.wcustom === 'string' ? o.wcustom.slice(0, 1200) : DEFAULTS.wcustom,
+        wpal: (PALS[o.wpal] || o.wpal === 'custom') ? o.wpal : 'rainbow',
+        wc1: /^#[0-9a-f]{6}$/i.test(o.wc1) ? o.wc1 : DEFAULTS.wc1, wc2: /^#[0-9a-f]{6}$/i.test(o.wc2) ? o.wc2 : DEFAULTS.wc2,
+        wstyle: ['classic', 'flat', 'lights', 'shade'].includes(o.wstyle) ? o.wstyle : 'classic',
+        wtcolor: ['auto', 'white', 'black'].includes(o.wtcolor) ? o.wtcolor : 'auto',
+        wts: n(o.wts, 60, 140, 100), whub: typeof o.whub === 'string' ? o.whub.slice(0, 4) : 'dB', wdur: n(o.wdur, 2, 12, 4.2),
+        color: COLORS[o.color] ? o.color : 'default',
+        cc1: /^#[0-9a-f]{6}$/i.test(o.cc1) ? o.cc1 : DEFAULTS.cc1, cc2: /^#[0-9a-f]{6}$/i.test(o.cc2) ? o.cc2 : DEFAULTS.cc2,
+        icons: o.icons !== false, anim: typeof o.anim === 'boolean' ? o.anim : DEFAULTS.anim,
+        fpsshow: o.fpsshow !== false, fpsmax: o.fpsmax !== false, fpsint: [0.5, 1, 2].includes(o.fpsint) ? o.fpsint : 0.5, fpscap: [0, 15, 24, 30, 60, 90, 120].includes(o.fpscap) ? o.fpscap : 0,
+        hud: o.hud !== false, hudop: n(o.hudop, 10, 100, 75), tmin: n(o.tmin, 0, 180, 10), tmsec: n(o.tmsec, 0, 59, 0), nosel: o.nosel !== false, glass: o.glass !== false, gblur: n(o.gblur, 4, 40, 18),
+        bgmode: ['none', 'p1', 'p2', 'p3', 'p4', 'file'].includes(o.bgmode) ? o.bgmode : 'none', bgdim: n(o.bgdim, 0, 90, 35), bgblur: n(o.bgblur, 0, 20, 0),
+        lang: ['vi', 'en', 'auto'].includes(o.lang) ? o.lang : 'vi',
+        lab1: cleanLev(o.lab1, LEV_DEF.l1), lab2: cleanLev(o.lab2, LEV_DEF.l2),
+        wrewards: (typeof o.wrewards === 'string' && parseRewards(o.wrewards.slice(0, 2000)).items) ? o.wrewards.slice(0, 2000) : DEFAULTS.wrewards};
+    }
+  } catch (e) {}
+  if (c.font === 'file') addFileOption('đang tải font...');
+  applySettings(c);
+  loadingSettings = false;
+  // nạp lại font đã lưu (nếu có)
+  const dropFile = () => {
+    const o = $('fontsel').querySelector('option[value=file]'); o && o.remove();
+    if ($('fontsel').value !== 'file' && !FONTS[$('fontsel').value]) $('fontsel').value = 'sys';
+    applyFont();
+  };
+  idb.get('font').then(fd => {
+    if (fd && fd.buf && fd.name) return loadFontFile(fd.buf, fd.name).then(() => { if (c.font === 'file') $('fontsel').value = 'file'; applyFont(); });
+    if (c.font === 'file') { $('fontsel').value = 'sys'; dropFile(); }
+  }).catch(() => { if (c.font === 'file') { $('fontsel').value = 'sys'; dropFile(); } });
+})();
+
+$('spin').onclick = () => {
+  if (spinning || target) return;
+  if (!running) { $('wmsg').textContent = 'Hãy bật micro hoặc giả lập âm thanh trước!'; return; }
+  if (PW.req) {
+    if (pwAvail() <= 0) { $('wmsg').textContent = '🎐 Chưa có lượt quay. Hãy đọc to để quay chong chóng đủ ' + PW.per + ' vòng!'; return; }
+    pwUsed++; pwDirty = true; pwShow();
+  }
+  spinning = true;
+  document.querySelector('.pointer').classList.add('spin');
+  $('spin').disabled = true;
+  $('wmsg').textContent = 'Đang quay...';
+  const idx = Math.floor(Math.random() * N);
+  const start = rot;
+  // đưa tâm ô idx lên đỉnh (góc -90°)
+  let end = -Math.PI / 2 - (idx + 0.5) * SEG;
+  end -= Math.floor((end - start) / (Math.PI * 2)) * Math.PI * 2;
+  end += Math.PI * 2 * (5 + Math.floor(Math.random() * 3));
+  const t0 = performance.now(), D = WS.dur * 1000;
+  (function anim(now) {
+    const p = Math.min(1, (now - t0) / D);
+    rot = start + (end - start) * (1 - Math.pow(1 - p, 3));
+    drawWheel();
+    if (p < 1) return requestAnimationFrame(anim);
+    spinning = false;
+    document.querySelector('.pointer').classList.remove('spin');
+    const sl = slices[idx]; curLabel = sl.label;
+    if (sl.db == null) { $('wmsg').textContent = '🎉 Kết quả: ' + sl.label; $('spin').disabled = false; return; }
+    target = sl.db;
+    $('progu').style.left = target + '%';
+    $('progi').style.width = '0%';
+    $('wmsg').textContent = '🎯 ' + (sl.label !== String(sl.db) ? sl.label + ' — ' : '') + 'đọc to ≥ ' + target + ' dB!';
+    $('giveup').disabled = false;
+  })(t0);
+};
+
+function win() {
+  score += target; streak++;
+  setScore(); $('streak').textContent = streak;
+  pop($('score')); pop($('streak')); confetti($('wheel'));
+  $('wmsg').textContent = '🎉 Đạt ' + target + ' dB' + (curLabel && curLabel !== String(target) ? ' (' + curLabel + ')' : '') + '! +' + target + ' điểm. Quay tiếp nào!';
+  endRound();
+}
+$('giveup').onclick = () => {
+  streak = 0; $('streak').textContent = 0;
+  $('wmsg').textContent = 'Đã bỏ qua. Chuỗi thắng về 0. Quay lại nhé!';
+  endRound();
+};
+function endRound() {
+  target = 0;
+  $('progu').style.left = '0%';
+  $('giveup').disabled = true;
+  $('spin').disabled = false;
+}
+loadBgFile();
+</script>
+</body>
+</html>
